@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="description" content="FINNA.AI - Asisten Keuangan Personal & Freelance PWA Serverless" />
+  <title>FINNA.AI - Smart Finance Assistant</title>
+  
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <!-- Google Identity Services SDK (1-Click Google OAuth & Sheets REST API) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+
+
+  <div id="app">
+
+    <!-- ══════════════ DESKTOP SIDEBAR ══════════════ -->
+    <aside class="sidebar">
+      <div class="brand-header">
+        <div class="brand-logo">✨</div>
+        <div>
+          <div class="brand-name">FINNA.AI</div>
+          <div class="brand-tag">SMART FINANCE</div>
+        </div>
+      </div>
+
+      <!-- Work vs Personal Scope Switcher -->
+      <div class="scope-toggle-card">
+        <button class="scope-btn active" id="scope-all-btn" data-scope="all">Semua</button>
+        <button class="scope-btn" id="scope-personal-btn" data-scope="personal">Personal</button>
+        <button class="scope-btn" id="scope-work-btn" data-scope="work">Kerja 💼</button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="sidebar-nav">
+        <a href="javascript:void(0)" class="nav-item active" data-nav="beranda">📊 Beranda</a>
+        <a href="javascript:void(0)" class="nav-item" data-nav="ai-chat" style="background: rgba(112, 0, 255, 0.15); color: #c084fc; border: 1px solid rgba(112, 0, 255, 0.3); font-weight: 700;">✨ Finna-Ai Chat</a>
+        <a href="javascript:void(0)" class="nav-item" data-nav="wallets">💳 Dompet & Wallet</a>
+        <a href="javascript:void(0)" class="nav-item" data-nav="catatan">📝 Catatan & Transaksi</a>
+        <a href="javascript:void(0)" class="nav-item" data-nav="anggaran">🎯 Anggaran & Goals</a>
+        <a href="javascript:void(0)" class="nav-item" data-nav="darurat">🛡️ Dana Darurat</a>
+        <a href="javascript:void(0)" class="nav-item" data-nav="pengaturan">⚙️ Pengaturan</a>
+      </nav>
+    </aside>
+
+    <!-- ══════════════ MAIN WRAPPER ══════════════ -->
+    <main class="main-wrapper">
+      
+      <!-- Top Bar Header -->
+      <header class="top-bar">
+        <div class="user-greeting">
+          <h1>Selamat Datang! 👋</h1>
+          <p id="current-date-text">Senin, 3 Agustus 2026</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="status-badge" id="sync-status">
+            <span class="pulse-dot"></span>
+            <span id="sync-text">● Online (Sheets Sync)</span>
+          </div>
+          <button type="button" id="header-logout-btn" title="Keluar / Logout Akun" style="background: rgba(255, 77, 106, 0.12); border: 1px solid rgba(255, 77, 106, 0.25); color: #FF4D6A; border-radius: 20px; padding: 6px 12px; font-size: 0.78rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
+            <span>🚪</span> <span>Logout</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- HERO SECTION: UNIFIED HERO CARD (SWEET SPOT 50:50) -->
+      <section class="hero-card">
+        <div class="hero-grid">
+          <!-- Left Column: Daily Budget & Progress -->
+          <div class="hero-left">
+            <div class="hero-label">
+              ⚡ Sekilas Hari Ini
+              <span class="info-badge-btn" data-title="⚡ Sekilas Hari Ini" data-tooltip="Batas uang saku jajan harian yang aman agar uang Anda tidak habis sebelum akhir bulan.">ⓘ</span>
+            </div>
+            <div class="hero-value" id="daily-budget-val">Rp 0</div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">
+              Sisa Anggaran Harian Aman (<span id="days-left-val">31</span> hari tersisa bulan ini)
+            </p>
+            <div class="progress-track" style="max-width: 100%;">
+              <div class="progress-fill" id="daily-budget-progress" style="width: 70%;"></div>
+            </div>
+            <div class="hero-stats">
+              <div class="stat-item">
+                <div class="stat-label">Pemasukan Bulan Ini</div>
+                <div class="stat-val income" id="total-income-val">Rp 0</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">Pengeluaran Bulan Ini</div>
+                <div class="stat-val expense" id="total-expense-val">Rp 0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Single Clean Gen-Z Status Badge -->
+          <div class="hero-right-badge">
+            <div class="vibe-badge-tag">✨ Status Finansial Hari Ini</div>
+            <div class="vibe-badge-status">
+              <span id="vibe-emoji">😎</span>
+              <span id="vibe-text">Skena Saver Approved</span>
+            </div>
+            <p class="vibe-badge-desc" id="vibe-desc">"Dompet tebal, ngopi cantik aman, impulsif buy tetap terkontrol! 🔥"</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- DASHBOARD WIDGETS GRID -->
+      <section class="widgets-grid">
+        
+        <!-- Widget 1: 50/30/20 Budget Breakdown -->
+        <div class="card">
+          <div class="card-title">
+            <span>
+              📈 Progres Pengeluaran 50/30/20
+              <span class="info-badge-btn" data-title="📈 Progres 50/30/20" data-tooltip="Pembagian uang ke 3 pos: Kebutuhan Hidup (50%), Keinginan/Nongkrong (30%), dan Tabungan (20%).">ⓘ</span>
+            </span>
+          </div>
+          <div class="budget-bar-group">
+            
+            <div class="budget-row">
+              <div class="budget-info">
+                <span>KEBUTUHAN (50%)</span>
+                <span id="needs-val">Rp 0 / Rp 0</span>
+              </div>
+              <div class="budget-track">
+                <div class="budget-bar needs" id="needs-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="budget-row">
+              <div class="budget-info">
+                <span>KEINGINAN (30%)</span>
+                <span id="wants-val">Rp 0 / Rp 0</span>
+              </div>
+              <div class="budget-track">
+                <div class="budget-bar wants" id="wants-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="budget-row">
+              <div class="budget-info">
+                <span>TABUNGAN & INVESTASI (20%)</span>
+                <span id="savings-val">Rp 0 / Rp 0</span>
+              </div>
+              <div class="budget-track">
+                <div class="budget-bar savings" id="savings-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Widget 2: Emergency Fund Runway -->
+        <div class="card">
+          <div class="card-title">
+            <span>
+              🛡️ Runway Dana Darurat
+              <span class="info-badge-btn" data-title="🛡️ Runway Dana Darurat" data-tooltip="Estimasi berapa bulan Anda bisa bertahan hidup dari tabungan saat ini jika tidak ada pemasukan baru.">ⓘ</span>
+            </span>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px;">
+            <div>
+              <div style="font-size: 2.2rem; font-weight: 800; color: var(--accent-primary);" id="runway-months-val">0.0</div>
+              <div style="font-size: 0.85rem; color: var(--text-muted);">Bulan Ketahanan Kas</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 0.8rem; color: var(--text-muted);">Total Liquid Assets</div>
+              <div style="font-size: 1.1rem; font-weight: 700;" id="liquid-assets-val">Rp 0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Widget 3: Target Tabungan & Financial Goals (Top 3 Compact) -->
+        <div class="card">
+          <div class="card-title">
+            <span>
+              🎯 Target Tabungan
+              <span class="info-badge-btn" data-title="🎯 Target Tabungan" data-tooltip="Daftar barang impian atau tujuan tabungan khusus yang sedang Anda kumpulkan.">ⓘ</span>
+            </span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <button class="btn-secondary" id="view-all-goals-btn" style="font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; display: none;">Lihat Semua (<span id="goals-count-badge">0</span>)</button>
+              <button class="btn-primary" id="open-add-goal-btn" style="font-size: 0.75rem; padding: 4px 10px; border-radius: 6px;">➕ Buat Target</button>
+            </div>
+          </div>
+          <div id="goals-list-container" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+            <!-- Injected dynamically by JS -->
+          </div>
+        </div>
+
+        <!-- Widget 4: Breakdown Kategori Pengeluaran -->
+        <div class="card">
+          <div class="card-title">
+            <span>
+              📊 Breakdown Kategori Pengeluaran
+              <span class="info-badge-btn" data-title="📊 Breakdown Kategori" data-tooltip="Rincian nominal dan persentase pengeluaran bulan ini berdasarkan kategori (Makanan, Transport, Belanja, Tagihan, dll).">ⓘ</span>
+            </span>
+          </div>
+          <div id="category-breakdown-container" style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+            <!-- Dynamically populated by JS -->
+          </div>
+        </div>
+
+        <!-- Widget 5: Responsive Heatmap Grid -->
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="card-title">
+            <span>
+              📅 Heatmap Pengeluaran Harian Bulan Ini
+              <span class="info-badge-btn" data-title="📅 Heatmap Harian" data-tooltip="Kalender warna pengeluaran: Hijau = Hemat, Kuning = Mendekati Batas, Merah = Boros.">ⓘ</span>
+            </span>
+            <span style="font-size: 0.78rem; font-weight: 400; color: var(--text-muted);">Hover/Tap sel untuk detail nominal</span>
+          </div>
+          <div class="heatmap-container" id="heatmap-wrapper">
+            <!-- Dynamically rendered by HeatmapRenderer -->
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ══════════════ FINNA-AI CHAT OVERLAY ══════════════ -->
+    <div class="ai-chat-drawer" id="chat-drawer">
+      <div class="chat-header" id="chat-header-bar">
+        <div class="chat-avatar" style="display: flex; align-items: center; gap: 8px;">
+          <span>✨</span>
+          <span>Finna-Ai Assistant</span>
+          <span style="font-size: 0.65rem; background: rgba(112, 0, 255, 0.2); color: #c084fc; border: 1px solid rgba(112, 0, 255, 0.3); padding: 1px 6px; border-radius: 8px; font-weight: 600;">⚡ Groq LLaMA 3.3</span>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button id="toggle-chat-btn" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">▼</button>
+          <button id="close-chat-btn" style="background:none; border:none; color:var(--text-muted); font-size: 1.2rem; cursor:pointer;" title="Tutup Chat">&times;</button>
+        </div>
+      </div>
+
+      <div class="chat-body" id="chat-messages">
+        <!-- Finna-Ai Welcome & Guide Card -->
+        <div class="chat-guide-card">
+          <strong>👋 Halo! Saya Finna-Ai.</strong><br/>
+          Ketik transaksi dalam bahasa santai harian:<br/>
+          <em>"Beli tiket 145rb, obat 34.200, service mobil 50rb pakai Bank Jago"</em>
+        </div>
+        <div class="chat-msg bot">
+          Siap mencatat keuanganmu hari ini! Silakan pilih shortcut di bawah atau langsung ketik transaksi.
+        </div>
+      </div>
+
+      <!-- Quick Prompt Chips -->
+      <div class="quick-chips">
+        <button class="chip-btn" data-cmd="saldo">💳 Cek Saldo</button>
+        <button class="chip-btn" data-cmd="hari ini">📊 Laporan Hari Ini</button>
+        <button class="chip-btn" data-cmd="bulan ini">📆 Laporan Bulan Ini</button>
+        <button class="chip-btn" data-cmd="demo">⚡ Isi Sampel Demo</button>
+        <button class="chip-btn" data-cmd="help">❓ Panduan Chat</button>
+      </div>
+
+      <!-- Chat Input Bar -->
+      <div class="chat-input-bar">
+        <button id="mic-btn" class="mic-btn" title="Bicara Transaksi (Voice Input)" aria-label="Suara">🎙️</button>
+        <input type="text" id="chat-input" placeholder="Ketik atau tekan 🎙️ untuk bicara transaksi..." />
+        <button id="send-chat-btn">➔</button>
+      </div>
+    </div>
+
+    <!-- ══════════════ CONFIRMATION MODAL ══════════════ -->
+    <div class="modal-overlay" id="confirm-modal" style="display: none;">
+      <div class="modal-card">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <div class="modal-header-icon">✨</div>
+          <div class="modal-title-group">
+            <h2>Konfirmasi Transaksi</h2>
+            <p>Finna-Ai mendeteksi transaksi berikut dari percakapanmu:</p>
+          </div>
+        </div>
+
+        <div id="modal-tx-list" style="display: flex; flex-direction: column; gap: 10px; max-height: 240px; overflow-y: auto; margin: 4px 0;">
+          <!-- Items injected dynamically by JS -->
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-secondary" id="modal-cancel-btn">✕ Batal</button>
+          <button class="btn-primary" id="modal-confirm-btn">Simpan ke Sheets ✨ →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ CATATAN & TRANSAKSI MODAL ══════════════ -->
+    <div class="modal-overlay" id="catatan-modal" style="display: none;">
+      <div class="modal-card" style="max-width: 580px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="font-size: 1.2rem; font-weight: 700;">📝 Catatan & Riwayat Transaksi</h2>
+          <button id="close-catatan-modal-btn" style="background:none; border:none; color:var(--text-muted); font-size: 1.5rem; cursor:pointer;">&times;</button>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-secondary);">Daftar transaksi dan catatan keuangan yang telah dicatat.</p>
+
+        <!-- Search & Filter Controls -->
+        <div style="display: flex; gap: 8px; margin-top: 6px;">
+          <input type="text" id="tx-search-input" placeholder="🔍 Cari transaksi / catatan..." style="flex: 2; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; color: #fff; font-size: 0.82rem;" />
+          <select id="tx-filter-category" style="flex: 1; background: rgba(18,24,38,0.9); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; color: #fff; font-size: 0.82rem;">
+            <option value="all">Semua Kategori</option>
+            <option value="Makanan">Makanan</option>
+            <option value="Transport">Transport</option>
+            <option value="Kesehatan">Kesehatan</option>
+            <option value="Belanja">Belanja</option>
+            <option value="Tagihan">Tagihan</option>
+            <option value="Gaji/Income">Gaji / Income</option>
+            <option value="Lain-lain">Lain-lain</option>
+          </select>
+        </div>
+        
+        <div id="catatan-modal-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; margin: 10px 0;">
+          <!-- Injected dynamically by JS -->
+        </div>
+
+        <!-- Inline Edit Transaction Form (Hidden by Default) -->
+        <div id="edit-tx-form-container" style="display: none; background: rgba(255,255,255,0.04); border: 1px dashed var(--border-glow); border-radius: 10px; padding: 14px; margin-bottom: 10px; flex-direction: column; gap: 10px;">
+          <h3 style="font-size: 0.95rem; font-weight: 700;">✏️ Edit Catatan Transaksi</h3>
+          <input type="hidden" id="edit-tx-id" value="" />
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div>
+              <label style="font-size: 0.72rem; color: var(--text-muted);">Nama Catatan</label>
+              <input type="text" id="edit-tx-name" style="width:100%; background:rgba(255,255,255,0.08); border:1px solid var(--border-color); border-radius:6px; padding:8px; color:#fff; font-size:0.85rem;" />
+            </div>
+            <div>
+              <label style="font-size: 0.72rem; color: var(--text-muted);">Nominal (Rp)</label>
+              <input type="number" id="edit-tx-amount" style="width:100%; background:rgba(255,255,255,0.08); border:1px solid var(--border-color); border-radius:6px; padding:8px; color:#fff; font-size:0.85rem;" />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+            <div>
+              <label style="font-size: 0.72rem; color: var(--text-muted);">Tipe</label>
+              <select id="edit-tx-type" style="width:100%; background:rgba(18,24,38,0.9); border:1px solid var(--border-color); border-radius:6px; padding:8px; color:#fff; font-size:0.82rem;">
+                <option value="out">Pengeluaran (-)</option>
+                <option value="in">Pemasukan (+)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 0.72rem; color: var(--text-muted);">Kategori</label>
+              <select id="edit-tx-category" style="width:100%; background:rgba(18,24,38,0.9); border:1px solid var(--border-color); border-radius:6px; padding:8px; color:#fff; font-size:0.82rem;">
+                <option value="Makanan">Makanan</option>
+                <option value="Transport">Transport</option>
+                <option value="Kesehatan">Kesehatan</option>
+                <option value="Belanja">Belanja</option>
+                <option value="Tagihan">Tagihan</option>
+                <option value="Gaji/Income">Gaji / Income</option>
+                <option value="Lain-lain">Lain-lain</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 0.72rem; color: var(--text-muted);">Wallet</label>
+              <select id="edit-tx-wallet" style="width:100%; background:rgba(18,24,38,0.9); border:1px solid var(--border-color); border-radius:6px; padding:8px; color:#fff; font-size:0.82rem;">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-primary" id="save-edit-tx-btn" style="flex:1; padding:8px;">Simpan Perubahan</button>
+            <button class="btn-secondary" id="cancel-edit-tx-btn" style="flex:1; padding:8px;">Batal</button>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="display: flex; gap: 8px;">
+          <button class="btn-primary" id="add-note-ai-btn" style="flex: 2;">✨ Catat via Finna-Ai</button>
+          <button class="btn-secondary" id="export-csv-btn" style="flex: 1; background: rgba(0,230,153,0.12); color: var(--accent-primary); border-color: rgba(0,230,153,0.3);" title="Download Laporan Format CSV/Excel">📥 Ekspor CSV</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ WALLETS MODAL ══════════════ -->
+    <div class="modal-overlay" id="wallets-modal" style="display: none;">
+      <div class="modal-card" style="max-width: 520px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="font-size: 1.2rem; font-weight: 700;">💳 Kelola Akun Kas & Wallet</h2>
+          <button id="close-wallets-modal-btn" style="background:none; border:none; color:var(--text-muted); font-size: 1.5rem; cursor:pointer;">&times;</button>
+        </div>
+
+        <!-- Total Liquid Summary Banner -->
+        <div class="wallet-liquid-summary-banner">
+          <div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">💎 Total Saldo Kas Liquid</div>
+            <div style="font-size: 1.7rem; font-weight: 800; color: var(--accent-primary); margin-top: 2px;" id="modal-total-liquid-val">Rp 0</div>
+          </div>
+          <div style="text-align: right; font-size: 0.78rem; color: var(--text-secondary);" id="modal-wallet-count-badge">
+            0 Wallet Aktif
+          </div>
+        </div>
+        
+        <div id="wallets-modal-list" style="display: flex; flex-direction: column; gap: 10px; margin: 12px 0; max-height: 250px; overflow-y: auto;">
+          <!-- Injected dynamically by JS -->
+        </div>
+
+        <!-- Form Tambah/Edit Wallet (Hidden by Default) -->
+        <div id="add-wallet-form-container" style="display: none; background: rgba(255,255,255,0.04); border: 1px dashed var(--border-glow); border-radius: 10px; padding: 14px; margin-top: 10px; flex-direction: column; gap: 10px;">
+          <h3 id="wallet-form-title" style="font-size: 0.95rem; font-weight: 700;">✨ Tambah Wallet Baru</h3>
+          <input type="hidden" id="wallet-id-input" value="" />
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label style="font-size: 0.75rem; color: var(--text-muted);">Nama Wallet</label>
+              <input type="text" id="wallet-name-input" placeholder="misal: GoPay / Mandiri" style="width:100%; background:rgba(255,255,255,0.08); border:1px solid var(--border-color); border-radius:6px; padding:8px; color:#fff; font-size:0.85rem;" />
+            </div>
+            <div>
+              <label style="font-size: 0.75rem; color: var(--text-muted);">Saldo Awal (Rp)</label>
+              <input type="number" id="wallet-balance-input" placeholder="0" style="width:100%; background:rgba(255,255,255,0.08); border:1px solid var(--border-color); border-radius:6px; padding:8px; color:#fff; font-size:0.85rem;" />
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 0.75rem; color: var(--text-muted);">Tipe Akun</label>
+            <select id="wallet-type-select" style="width:100%; background:rgba(18,24,38,0.9); border:1px solid var(--border-color); border-radius:6px; padding:8px; color:#fff; font-size:0.85rem;">
+              <option value="Bank">Bank</option>
+              <option value="E-Wallet">E-Wallet</option>
+              <option value="Cash">Cash / Tunai</option>
+              <option value="Investasi">Investasi</option>
+              <option value="Lain-lain">Lain-lain</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 4px;">
+            <button class="btn-primary" id="save-wallet-btn" style="flex:1; padding:8px;">Simpan Wallet</button>
+            <button class="btn-secondary" id="cancel-wallet-btn" style="flex:1; padding:8px;">Batal</button>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 10px;">
+          <button class="btn-secondary" id="open-add-wallet-btn" style="width:100%; display:flex; align-items:center; justify-content:center; gap:6px; border: 1px dashed var(--border-glow);">
+            ➕ Tambah Wallet Baru
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ CREATE GOAL MODAL ══════════════ -->
+    <div class="modal-overlay" id="goal-modal" style="display: none;">
+      <div class="modal-card" style="max-width: 500px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="font-size: 1.2rem; font-weight: 700;">🎯 Buat Target Tabungan Baru</h2>
+          <button id="close-goal-modal-btn" style="background:none; border:none; color:var(--text-muted); font-size: 1.5rem; cursor:pointer;">&times;</button>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-secondary);">Nama Target / Impian</label>
+            <input type="text" id="goal-title-input" placeholder="misal: DP Rumah / Laptop Baru 💻" style="width:100%; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; color: #fff; font-size: 0.85rem;" />
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label style="font-size: 0.8rem; color: var(--text-secondary);">Target Nominal Total</label>
+              <span id="goal-target-formatted-preview" style="font-size: 0.85rem; font-weight: 700; color: var(--accent-primary);">Rp 0</span>
+            </div>
+            <input type="number" id="goal-target-input" placeholder="0" style="width:100%; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; color: #fff; font-size: 0.95rem; font-weight: 600;" />
+          </div>
+
+          <!-- Quick Goal Nominal Chips -->
+          <div>
+            <label style="font-size: 0.72rem; color: var(--text-muted);">Pilih Nominal Target Cepat:</label>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;">
+              <button type="button" class="goal-chip-btn" data-val="1000000">+1jt</button>
+              <button type="button" class="goal-chip-btn" data-val="5000000">+5jt</button>
+              <button type="button" class="goal-chip-btn" data-val="10000000">+10jt</button>
+              <button type="button" class="goal-chip-btn" data-val="50000000">+50jt</button>
+              <button type="button" class="goal-chip-btn" data-val="100000000">+100jt</button>
+              <button type="button" class="goal-chip-btn clear" data-val="reset" style="background: rgba(255,77,106,0.15); color: var(--accent-danger); border-color: rgba(255,77,106,0.3);">Reset</button>
+            </div>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label style="font-size: 0.8rem; color: var(--text-secondary);">Terkumpul Saat Ini (Opsional)</label>
+              <span id="goal-current-formatted-preview" style="font-size: 0.85rem; font-weight: 700; color: var(--text-muted);">Rp 0</span>
+            </div>
+            <input type="number" id="goal-current-input" placeholder="0" style="width:100%; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; color: #fff; font-size: 0.85rem;" />
+          </div>
+
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-secondary);">Target Tenggat Waktu (Opsional)</label>
+            <input type="date" id="goal-deadline-input" style="width:100%; background: rgba(18,24,38,0.9); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; color: #fff; font-size: 0.85rem;" />
+          </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 12px;">
+          <button class="btn-primary" id="save-goal-btn">Simpan Target</button>
+          <button class="btn-secondary" id="cancel-goal-btn">Batal</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ ALLOCATE TO GOAL MODAL ══════════════ -->
+    <div class="modal-overlay" id="allocate-goal-modal" style="display: none;">
+      <div class="modal-card" style="max-width: 460px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="font-size: 1.15rem; font-weight: 700;" id="allocate-modal-title">💸 Tambah Tabungan ke Target</h2>
+          <button id="close-allocate-modal-btn" style="background:none; border:none; color:var(--text-muted); font-size: 1.5rem; cursor:pointer;">&times;</button>
+        </div>
+        <input type="hidden" id="allocate-goal-id" value="" />
+        
+        <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label style="font-size: 0.8rem; color: var(--text-secondary);">Nominal Setoran Tabungan</label>
+              <span id="allocate-formatted-preview" style="font-size: 0.85rem; font-weight: 700; color: var(--accent-primary);">Rp 0</span>
+            </div>
+            <input type="number" id="allocate-amount-input" placeholder="0" style="width:100%; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; color: #fff; font-size: 0.95rem; font-weight: 600;" />
+          </div>
+
+          <!-- Quick Nominal Chips -->
+          <div>
+            <label style="font-size: 0.72rem; color: var(--text-muted);">Pilih Nominal Cepat (Klik untuk Tambah):</label>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;">
+              <button type="button" class="alloc-chip-btn" data-val="50000">+50rb</button>
+              <button type="button" class="alloc-chip-btn" data-val="100000">+100rb</button>
+              <button type="button" class="alloc-chip-btn" data-val="500000">+500rb</button>
+              <button type="button" class="alloc-chip-btn" data-val="1000000">+1jt</button>
+              <button type="button" class="alloc-chip-btn" data-val="5000000">+5jt</button>
+              <button type="button" class="alloc-chip-btn clear" data-val="reset" style="background: rgba(255,77,106,0.15); color: var(--accent-danger); border-color: rgba(255,77,106,0.3);">Reset</button>
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-secondary);">Potong Saldo Dari Wallet</label>
+            <select id="allocate-wallet-select" style="width:100%; background: rgba(18,24,38,0.9); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; color: #fff; font-size: 0.85rem;">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 12px;">
+          <button class="btn-primary" id="confirm-allocate-btn">Setor Tabungan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ ALL GOALS MODAL ══════════════ -->
+    <div class="modal-overlay" id="all-goals-modal" style="display: none;">
+      <div class="modal-card" style="max-width: 540px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h2 style="font-size: 1.15rem; font-weight: 700;">🎯 Semua Target Tabungan & Goals</h2>
+          <button id="close-all-goals-modal-btn" style="background:none; border:none; color:var(--text-muted); font-size: 1.5rem; cursor:pointer;">&times;</button>
+        </div>
+        
+        <div id="all-goals-list-container" style="display: flex; flex-direction: column; gap: 12px; max-height: 420px; overflow-y: auto; padding-right: 4px;">
+          <!-- Dynamically populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ TOAST NOTIFICATIONS ══════════════ -->
+    <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none;"></div>
+
+    <!-- ══════════════ SETTINGS MODAL ══════════════ -->
+    <div class="modal-overlay" id="settings-modal" style="display: none;">
+      <div class="modal-card" style="max-width: 480px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="font-size: 1.2rem; font-weight: 700;">⚙️ Pengaturan & Google Sheets Sync</h2>
+          <button id="close-settings-modal-btn" style="background:none; border:none; color:var(--text-muted); font-size: 1.5rem; cursor:pointer;">&times;</button>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
+          
+          <!-- 1-CLICK GOOGLE DRIVE INTEGRATION (CONSUMER SAAS) -->
+          <div style="background: rgba(0, 230, 153, 0.05); border: 1px solid rgba(0, 230, 153, 0.2); border-radius: 12px; padding: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+              <span style="font-size: 0.9rem; font-weight: 700; color: #fff;">🌐 Google Drive Cloud Sync (1-Click)</span>
+              <span class="vibe-tag" id="google-sync-status-badge" style="background: rgba(255,255,255,0.08); color: var(--text-muted); font-size: 0.7rem; padding: 2px 8px; border-radius: 10px;">Belum Terhubung</span>
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 10px;">
+              Otomatis buat & hubungkan Google Spreadsheet di Drive pribadi Anda tanpa ribet copy-paste kode/script!
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <button type="button" class="btn-primary" id="connect-google-drive-btn" style="background: linear-gradient(135deg, #4285F4, #34A853); font-size: 0.85rem; padding: 10px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <span>🔗</span> <span>1-Click Sambungkan Google Drive</span>
+              </button>
+              <a href="#" id="open-spreadsheet-link" target="_blank" style="display: none; font-size: 0.78rem; color: var(--accent-primary); text-decoration: underline; text-align: center;">
+                📂 Buka Spreadsheet Keuangan Saya di Google Sheets ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- GROQ AI CONFIGURATION (GROQ CLOUD LPU) -->
+          <div style="background: rgba(112, 0, 255, 0.06); border: 1px solid rgba(112, 0, 255, 0.25); border-radius: 12px; padding: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+              <span style="font-size: 0.9rem; font-weight: 700; color: #c084fc;">⚡ Groq AI Engine (LLaMA 3.3 Ultra Fast)</span>
+              <span class="vibe-tag" id="groq-status-badge" style="background: rgba(112, 0, 255, 0.2); color: #c084fc; font-size: 0.7rem; padding: 2px 8px; border-radius: 10px;">Ready</span>
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 10px;">
+              Kecepatan inferensi AI kilat (&lt;300ms) untuk konsultasi keuangan &amp; parse otomatis teks bebas.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted);">Groq API Key (Disimpan 100% di browser sendiri):</label>
+                <input type="password" id="groq-api-key-input" placeholder="gsk_..." style="width:100%; margin-top:4px; background: rgba(255,255,255,0.06); border: 1px solid rgba(112, 0, 255, 0.3); border-radius: 8px; padding: 10px; color: #fff; font-size: 0.85rem;" />
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <select id="groq-model-select" style="flex: 2; background: rgba(18, 24, 38, 0.9); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; color: #fff; font-size: 0.8rem;">
+                  <option value="llama-3.3-70b-versatile">LLaMA 3.3 70B (Versatile - Rekomendasi)</option>
+                  <option value="llama3-70b-8192">LLaMA 3 70B</option>
+                  <option value="gemma2-9b-it">Gemma 2 9B</option>
+                </select>
+                <button type="button" id="save-groq-key-btn" class="btn-primary" style="flex: 1; background: #7000FF; border: none; font-size: 0.8rem; padding: 8px;">Simpan Key</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ADVANCED MANUAL APPS SCRIPT URL -->
+          <details style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px;">
+            <summary style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); cursor: pointer;">⚙️ Opsi Lanjutan: Web App Apps Script Custom</summary>
+            <div style="margin-top: 10px;">
+              <label style="font-size: 0.8rem; color: var(--text-secondary);">URL Web App Google Apps Script:</label>
+              <input type="text" id="script-url-input" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; margin-top:4px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; color: #fff; font-size: 0.85rem;" />
+            </div>
+          </details>
+
+          <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 2px 0;" />
+
+          <div>
+            <label style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 700;">📂 Manajemen Data & Laporan Keuangan:</label>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+              <button type="button" class="btn-secondary" id="view-onboarding-btn" style="background: rgba(193, 163, 111, 0.12); color: #C1A36F; border-color: rgba(193, 163, 111, 0.3); font-size: 0.82rem; padding: 10px; border-radius: 8px; text-align: left; display: flex; align-items: center; gap: 8px;">👑 <span>Lihat Tampilan Halaman Awal (Onboarding)</span></button>
+              <button type="button" class="btn-secondary" id="settings-export-csv-btn" style="background: rgba(0,230,153,0.12); color: var(--accent-primary); border-color: rgba(0,230,153,0.3); font-size: 0.82rem; padding: 10px; border-radius: 8px; text-align: left; display: flex; align-items: center; gap: 8px;">📥 <span>Download Laporan Keuangan (CSV / Excel)</span></button>
+              <button type="button" class="btn-secondary" id="load-demo-data-btn" style="background: rgba(112,0,255,0.15); color: #c084fc; border-color: rgba(112,0,255,0.3); font-size: 0.82rem; padding: 10px; border-radius: 8px; text-align: left; display: flex; align-items: center; gap: 8px;">⚡ <span>Isi Sampel Data Demo (Untuk Pengujian)</span></button>
+              <button type="button" class="btn-secondary" id="reset-all-data-btn" style="background: rgba(255,77,106,0.15); color: var(--accent-danger); border-color: rgba(255,77,106,0.3); font-size: 0.82rem; padding: 10px; border-radius: 8px; text-align: left; display: flex; align-items: center; gap: 8px;">🔄 <span>Reset Semua Data Keuangan (Rp 0 / Bersih)</span></button>
+              <button type="button" class="btn-secondary" id="settings-logout-btn" style="background: rgba(255, 77, 106, 0.2); color: #FF4D6A; border: 1px solid rgba(255, 77, 106, 0.4); font-size: 0.82rem; padding: 10px; border-radius: 8px; text-align: left; display: flex; align-items: center; gap: 8px; font-weight: 700;">🚪 <span>Logout & Keluar Akun</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 14px;">
+          <button class="btn-primary" id="save-settings-btn">Simpan Pengaturan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ MOBILE BOTTOM NAV ══════════════ -->
+    <nav class="bottom-nav">
+      <a href="javascript:void(0)" class="bnav-item active" data-nav="beranda">
+        <span>🏠</span>
+        <span>Beranda</span>
+      </a>
+      <a href="javascript:void(0)" class="bnav-item" data-nav="wallets">
+        <span>💳</span>
+        <span>Wallets</span>
+      </a>
+      <button class="fab-btn" id="fab-add-btn">+</button>
+      <a href="javascript:void(0)" class="bnav-item" data-nav="catatan">
+        <span>📝</span>
+        <span>Catatan</span>
+      </a>
+      <a href="javascript:void(0)" class="bnav-item" data-nav="pengaturan">
+        <span>⚙️</span>
+        <span>Atur</span>
+      </a>
+    </nav>
+
+  </div><!-- /#app -->
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

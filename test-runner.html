@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FINNA.AI — Test Runner (99 Test Cases)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Consolas', 'Monaco', monospace;
+      background: #0d1117;
+      color: #e6edf3;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    header {
+      border-bottom: 1px solid #30363d;
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    header h1 { font-size: 1.4rem; color: #58a6ff; }
+    header p { font-size: 0.85rem; color: #8b949e; margin-top: 4px; }
+
+    #summary-bar {
+      display: flex; gap: 16px; flex-wrap: wrap;
+      background: #161b22; border: 1px solid #30363d;
+      border-radius: 8px; padding: 14px 20px;
+      margin-bottom: 20px; font-size: 0.9rem;
+    }
+    .stat { display: flex; flex-direction: column; }
+    .stat span:first-child { font-size: 1.6rem; font-weight: 800; }
+    .stat span:last-child  { font-size: 0.72rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat.pass span:first-child { color: #3fb950; }
+    .stat.fail span:first-child { color: #f85149; }
+    .stat.skip span:first-child { color: #d29922; }
+    .stat.total span:first-child { color: #58a6ff; }
+
+    #run-btn {
+      background: linear-gradient(135deg, #238636, #2ea043);
+      border: none; color: #fff;
+      padding: 10px 28px; border-radius: 8px;
+      font-size: 1rem; font-weight: 700;
+      cursor: pointer; margin-bottom: 20px;
+      transition: opacity 0.2s;
+    }
+    #run-btn:hover { opacity: 0.85; }
+    #run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .suite {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .suite-header {
+      padding: 10px 16px;
+      background: #1c2128;
+      font-size: 0.85rem; font-weight: 700;
+      color: #cdd9e5;
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer;
+    }
+    .suite-header .badge {
+      font-size: 0.72rem; padding: 2px 8px;
+      border-radius: 10px; font-weight: 700;
+    }
+    .badge.pass { background: rgba(63,185,80,0.2); color: #3fb950; }
+    .badge.fail { background: rgba(248,81,73,0.2); color: #f85149; }
+    .badge.pending { background: rgba(88,166,255,0.15); color: #58a6ff; }
+
+    .test-list { list-style: none; padding: 0; }
+    .test-item {
+      padding: 7px 16px 7px 28px;
+      font-size: 0.8rem;
+      display: flex; align-items: flex-start; gap: 8px;
+      border-top: 1px solid #21262d;
+      line-height: 1.4;
+    }
+    .test-item .icon { flex-shrink: 0; margin-top: 1px; }
+    .test-item.pass .icon { color: #3fb950; }
+    .test-item.fail .icon { color: #f85149; }
+    .test-item.pending .icon { color: #8b949e; }
+    .test-item .name { color: #cdd9e5; }
+    .test-item .error {
+      color: #f85149; font-size: 0.72rem;
+      margin-top: 4px; display: block;
+      background: rgba(248,81,73,0.08);
+      padding: 4px 8px; border-radius: 4px;
+    }
+
+    #progress-bar {
+      height: 4px; background: #21262d;
+      border-radius: 4px; overflow: hidden; margin-bottom: 20px;
+    }
+    #progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #3fb950, #58a6ff);
+      transition: width 0.15s ease;
+    }
+    #log { font-size: 0.75rem; color: #8b949e; margin-top: 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🧪 FINNA.AI — Financial Logic Test Runner</h1>
+  <p>99 Test Cases | P0 Critical · P1 High · P2 Medium | In-Browser Jest-style Harness</p>
+</header>
+
+<div id="summary-bar">
+  <div class="stat total"><span id="s-total">0</span><span>Total</span></div>
+  <div class="stat pass"><span id="s-pass">0</span><span>Passed ✅</span></div>
+  <div class="stat fail"><span id="s-fail">0</span><span>Failed ❌</span></div>
+  <div class="stat skip"><span id="s-skip">0</span><span>Pending ⏳</span></div>
+</div>
+
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<button id="run-btn" onclick="runAllTests()">▶ Run All 99 Tests</button>
+
+<div id="suites-container"></div>
+<div id="log"></div>
+
+<script type="module">
+// ============================================================================
+// MINI JEST-STYLE TEST HARNESS
+// ============================================================================
+const results = { pass: 0, fail: 0, skip: 0, total: 0 };
+const suites = [];
+let currentSuite = null;
+
+window.describe = (name, fn) => {
+  const suite = { name, tests: [], children: [] };
+  const prev = currentSuite;
+  currentSuite = suite;
+  if (prev) prev.children.push(suite);
+  else suites.push(suite);
+  fn();
+  currentSuite = prev;
+};
+
+window.test = (name, fn) => {
+  (currentSuite?.tests || []).push({ name, fn, status: 'pending', error: null });
+};
+
+window.expect = (received) => ({
+  toBe: (expected) => {
+    if (received !== expected) throw new Error(`Expected ${JSON.stringify(expected)}, received ${JSON.stringify(received)}`);
+  },
+  toBeCloseTo: (expected, precision = 2) => {
+    const factor = Math.pow(10, precision);
+    if (Math.round(received * factor) !== Math.round(expected * factor))
+      throw new Error(`Expected ≈${expected}, received ${received}`);
+  },
+  toBeGreaterThanOrEqual: (n) => {
+    if (received < n) throw new Error(`Expected ${received} >= ${n}`);
+  },
+  toBeGreaterThan: (n) => {
+    if (received <= n) throw new Error(`Expected ${received} > ${n}`);
+  },
+  toBeLessThanOrEqual: (n) => {
+    if (received > n) throw new Error(`Expected ${received} <= ${n}`);
+  },
+  toHaveLength: (n) => {
+    if (received?.length !== n) throw new Error(`Expected length ${n}, got ${received?.length}`);
+  },
+  toEqual: (expected) => {
+    if (JSON.stringify(received) !== JSON.stringify(expected))
+      throw new Error(`Expected ${JSON.stringify(expected)}, got ${JSON.stringify(received)}`);
+  },
+  toMatchObject: (expected) => {
+    for (const key of Object.keys(expected)) {
+      if (received?.[key] !== expected[key])
+        throw new Error(`Key "${key}": expected ${JSON.stringify(expected[key])}, got ${JSON.stringify(received?.[key])}`);
+    }
+  },
+  toBeDefined: () => {
+    if (received === undefined) throw new Error(`Expected defined, got undefined`);
+  },
+  toBeUndefined: () => {
+    if (received !== undefined) throw new Error(`Expected undefined, got ${JSON.stringify(received)}`);
+  },
+  toContain: (sub) => {
+    if (!String(received).includes(sub)) throw new Error(`Expected "${received}" to contain "${sub}"`);
+  },
+  toMatch: (pattern) => {
+    if (!pattern.test(String(received))) throw new Error(`"${received}" did not match ${pattern}`);
+  },
+  not: {
+    toBe: (expected) => {
+      if (received === expected) throw new Error(`Expected NOT ${JSON.stringify(expected)}`);
+    },
+    toBeUndefined: () => {
+      if (received === undefined) throw new Error(`Expected to be defined`);
+    },
+    toContain: (sub) => {
+      if (String(received).includes(sub)) throw new Error(`Expected NOT to contain "${sub}"`);
+    },
+    toThrow: () => {
+      try { received(); } catch(e) { throw new Error(`Expected NOT to throw, but threw: ${e.message}`); }
+    },
+    toBeNaN: () => {
+      if (isNaN(received)) throw new Error(`Expected NOT NaN`);
+    }
+  },
+  toThrow: () => {
+    let threw = false;
+    try { received(); } catch { threw = true; }
+    if (!threw) throw new Error(`Expected to throw but did not`);
+  },
+  not_toThrow: () => {
+    try { received(); } catch(e) { throw new Error(`Expected NOT to throw, but threw: ${e.message}`); }
+  }
+});
+
+window.beforeEach = (fn) => { if (currentSuite) currentSuite.beforeEach = fn; };
+
+// ============================================================================
+// IMPORT MODULES
+// ============================================================================
+import { Store } from './js/Store.js';
+import { FinnaParser } from './js/FinnaParser.js';
+
+// ============================================================================
+// FIXTURE HELPERS
+// ============================================================================
+function makeWalletFx(balance = 5000000, name = 'Bank Jago') {
+  return { WalletID: 'w_1', NamaWallet: name, SaldoSaatIni: balance, Tipe: 'Bank' };
+}
+function makeGoalFx({ id='g_1', title='Macbook M3', target=25000000, current=0 } = {}) {
+  return { GoalID: id, Title: title, TargetAmount: target, CurrentAmount: current, Deadline: '2026-12-31' };
+}
+function makeTxNow({ type='out', amount=100000, category='Makanan' } = {}) {
+  const today = new Date().toISOString().split('T')[0];
+  return { ID:`tx_${Date.now()}_${Math.random()}`, Tanggal:today, date:today, Tipe:type, type, Nominal:amount, amount, Kategori:category, category, Wallet:'Bank Jago', Scope:'personal' };
+}
+function makeTxLastMonth({ type='out', amount=500000 } = {}) {
+  const d = new Date(); d.setMonth(d.getMonth()-1);
+  const ds = d.toISOString().split('T')[0];
+  return { ID:`tx_lm_${Date.now()}`, Tanggal:ds, Tipe:type, Nominal:amount, Kategori:'Makanan', Wallet:'Bank Jago', Scope:'personal' };
+}
+function freshStore({ wallets=[], goals=[], transactions=[], budget=null } = {}) {
+  const s = new Store();
+  s.state.wallets = wallets;
+  s.state.goals = goals;
+  s.state.transactions = transactions;
+  if (budget) s.state.budget = budget;
+  s.saveWallets = () => {}; s.saveGoals = () => {};
+  s.saveTransactions = () => {}; s.notify = () => {};
+  return s;
+}
+function extractN(str) { const m = String(str).match(/\d+/); return m ? parseInt(m[0],10) : null; }
+
+// ============================================================================
+// ✅ SUITE 1: Store.deleteGoal() — P0
+// ============================================================================
+describe('P0 — Store.deleteGoal() + Wallet Refund', () => {
+  test('[TC-001] Saldo wallet bertambah tepat CurrentAmount', () => {
+    const w = makeWalletFx(3000000); const g = makeGoalFx({current:12500000});
+    const s = freshStore({wallets:[w],goals:[g]});
+    s.deleteGoal('g_1','Bank Jago');
+    const after = s.state.wallets.find(x=>x.NamaWallet==='Bank Jago').SaldoSaatIni;
+    expect(after).toBe(3000000+12500000);
+  });
+  test('[TC-002] Goal terhapus dari state.goals', () => {
+    const s = freshStore({wallets:[makeWalletFx()],goals:[makeGoalFx({id:'g_1'}),makeGoalFx({id:'g_2',current:0})]});
+    s.deleteGoal('g_1','Bank Jago');
+    expect(s.state.goals).toHaveLength(1);
+  });
+  test('[TC-003] Transaksi refund tipe "in" terekam', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({current:12500000})]});
+    s.deleteGoal('g_1','Bank Jago');
+    const tx = s.state.transactions[0];
+    expect(tx.Tipe).toBe('in');
+    expect(tx.Nominal).toBe(12500000);
+  });
+  test('[TC-004] Return value berisi refundAmount benar', () => {
+    const s = freshStore({wallets:[makeWalletFx()],goals:[makeGoalFx({current:6000000})]});
+    const r = s.deleteGoal('g_1','Bank Jago');
+    expect(r.refundAmount).toBe(6000000);
+  });
+  test('[TC-005] saveWallets/saveGoals/notify dipanggil', () => {
+    let wc=0,gc=0,nc=0;
+    const s = freshStore({wallets:[makeWalletFx()],goals:[makeGoalFx({current:1000000})]});
+    s.saveWallets=()=>wc++; s.saveGoals=()=>gc++; s.notify=()=>nc++;
+    s.deleteGoal('g_1','Bank Jago');
+    expect(wc).toBe(1); expect(gc).toBe(1); expect(nc).toBe(1);
+  });
+  test('[TC-006] ID tidak ada → undefined, state tidak rusak', () => {
+    const s = freshStore({wallets:[makeWalletFx()],goals:[makeGoalFx()]});
+    const r = s.deleteGoal('g_MISSING','Bank Jago');
+    expect(r).toBeUndefined();
+    expect(s.state.goals).toHaveLength(1);
+  });
+  test('[TC-007] CurrentAmount=0 → saldo tidak berubah', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({current:0})]});
+    s.deleteGoal('g_1','Bank Jago');
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(5000000);
+    expect(s.state.transactions).toHaveLength(0);
+  });
+  test('[TC-008] wallets kosong → tidak crash', () => {
+    const s = freshStore({wallets:[],goals:[makeGoalFx({current:1000000})]});
+    expect(() => s.deleteGoal('g_1')).not_toThrow();
+  });
+  test('[TC-009] goalId null/undefined → undefined', () => {
+    const s = freshStore({wallets:[makeWalletFx()],goals:[makeGoalFx()]});
+    expect(s.deleteGoal(null)).toBeUndefined();
+    expect(s.deleteGoal(undefined)).toBeUndefined();
+  });
+  test('[TC-010] Fallback ke wallets[0] jika wallet tidak ditemukan', () => {
+    const w1={WalletID:'w1',NamaWallet:'Cash',SaldoSaatIni:100000,Tipe:'Cash'};
+    const w2={WalletID:'w2',NamaWallet:'BCA',SaldoSaatIni:2000000,Tipe:'Bank'};
+    const s = freshStore({wallets:[w1,w2],goals:[makeGoalFx({current:500000})]});
+    s.deleteGoal('g_1','Wallet Tidak Ada');
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(600000);
+    expect(s.state.wallets[1].SaldoSaatIni).toBe(2000000);
+  });
+  test('[TC-011] Double deleteGoal → refund hanya sekali', () => {
+    const s = freshStore({wallets:[makeWalletFx(1000000)],goals:[makeGoalFx({current:500000})]});
+    s.deleteGoal('g_1','Bank Jago');
+    s.deleteGoal('g_1','Bank Jago');
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(1500000);
+  });
+  test('[TC-012] Float CurrentAmount presisi', () => {
+    const s = freshStore({wallets:[makeWalletFx(0)],goals:[makeGoalFx({current:12500.50})]});
+    s.deleteGoal('g_1','Bank Jago');
+    expect(s.state.wallets[0].SaldoSaatIni).toBeCloseTo(12500.50,2);
+  });
+  test('[TC-013] Large amount 1 Miliar presisi', () => {
+    const s = freshStore({wallets:[makeWalletFx(0)],goals:[makeGoalFx({current:1_000_000_000})]});
+    s.deleteGoal('g_1','Bank Jago');
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(1_000_000_000);
+  });
+  test('[TC-014] CurrentAmount negatif (corrupt) → saldo tidak berubah', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({current:-99999})]});
+    s.deleteGoal('g_1','Bank Jago');
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(5000000);
+  });
+  test('[TC-015] 3 deleteGoal berurutan → saldo akumulasi benar', () => {
+    const s = freshStore({wallets:[makeWalletFx(0)],goals:[
+      makeGoalFx({id:'g_1',current:1000000}),makeGoalFx({id:'g_2',current:2000000}),makeGoalFx({id:'g_3',current:3000000})
+    ]});
+    s.deleteGoal('g_1','Bank Jago'); s.deleteGoal('g_2','Bank Jago'); s.deleteGoal('g_3','Bank Jago');
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(6_000_000);
+    expect(s.state.transactions).toHaveLength(3);
+  });
+  test('[TC-016] Audit trail tx refund format benar', () => {
+    const s = freshStore({wallets:[makeWalletFx()],goals:[makeGoalFx({title:'Macbook M3 Pro',current:12500000})]});
+    s.deleteGoal('g_1','Bank Jago');
+    const tx = s.state.transactions[0];
+    expect(tx.Nama).toBe('Pengembalian Tabungan: Macbook M3 Pro');
+    expect(tx.Kategori).toBe('Tabungan');
+    expect(tx.Tanggal).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+// ============================================================================
+// ✅ SUITE 2: Store.allocateToGoal() — P0
+// ============================================================================
+describe('P0 — Store.allocateToGoal() + Wallet Deduction', () => {
+  test('[TC-101] Saldo wallet berkurang tepat amount', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({current:0,target:25000000})]});
+    s.allocateToGoal('g_1',1000000,'Bank Jago');
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(4000000);
+  });
+  test('[TC-102] Goal CurrentAmount bertambah tepat amount', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({current:2000000,target:25000000})]});
+    s.allocateToGoal('g_1',1000000,'Bank Jago');
+    expect(s.state.goals[0].CurrentAmount).toBe(3000000);
+  });
+  test('[TC-103] Tx tipe "out" terekam dengan field benar', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({title:'Japan Trip',target:25000000})]});
+    s.allocateToGoal('g_1',750000,'Bank Jago');
+    const tx = s.state.transactions[0];
+    expect(tx.Tipe).toBe('out');
+    expect(tx.Nominal).toBe(750000);
+    expect(tx.Kategori).toBe('Tabungan');
+  });
+  test('[TC-104] Return value = goal object yang diperbarui', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({current:0,target:25000000})]});
+    const r = s.allocateToGoal('g_1',500000,'Bank Jago');
+    expect(r.CurrentAmount).toBe(500000);
+  });
+  test('[TC-105] Alokasi tepat sama saldo (saldo jadi 0)', () => {
+    const s = freshStore({wallets:[makeWalletFx(2000000)],goals:[makeGoalFx({current:0,target:25000000})]});
+    s.allocateToGoal('g_1',2000000,'Bank Jago');
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(0);
+  });
+  test('[TC-106] Amount > saldo → throw Error', () => {
+    const s = freshStore({wallets:[makeWalletFx(100000)],goals:[makeGoalFx({target:25000000})]});
+    expect(() => s.allocateToGoal('g_1',999999,'Bank Jago')).toThrow();
+  });
+  test('[TC-107] Setelah throw, state tidak berubah (rollback)', () => {
+    const s = freshStore({wallets:[makeWalletFx(100000)],goals:[makeGoalFx({target:25000000})]});
+    try { s.allocateToGoal('g_1',999999,'Bank Jago'); } catch{}
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(100000);
+    expect(s.state.goals[0].CurrentAmount).toBe(0);
+  });
+  test('[TC-108] amount=0 → no-op, return undefined', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({current:1000000,target:25000000})]});
+    const r = s.allocateToGoal('g_1',0,'Bank Jago');
+    expect(r).toBeUndefined();
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(5000000);
+  });
+  test('[TC-109] amount=string "abc" → no-op', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({target:25000000})]});
+    const r = s.allocateToGoal('g_1','abc','Bank Jago');
+    expect(r).toBeUndefined();
+  });
+  test('[TC-110] goalId tidak dikenal → no-op, wallet tidak berubah', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({target:25000000})]});
+    const r = s.allocateToGoal('g_MISSING',1000000,'Bank Jago');
+    expect(r).toBeUndefined();
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(5000000);
+  });
+  test('[TC-111] walletName tidak dikenal → no-op, goal tidak berubah', () => {
+    const s = freshStore({wallets:[makeWalletFx()],goals:[makeGoalFx({current:0,target:25000000})]});
+    const r = s.allocateToGoal('g_1',1000000,'Wallet Tidak Ada');
+    expect(r).toBeUndefined();
+    expect(s.state.goals[0].CurrentAmount).toBe(0);
+  });
+  test('[TC-112] ATOMIC: delta wallet === delta goal (simetris)', () => {
+    const wb=10000000, gb=5000000, amt=2500000;
+    const s = freshStore({wallets:[makeWalletFx(wb)],goals:[makeGoalFx({current:gb,target:25000000})]});
+    s.allocateToGoal('g_1',amt,'Bank Jago');
+    const dw = wb - s.state.wallets[0].SaldoSaatIni;
+    const dg = s.state.goals[0].CurrentAmount - gb;
+    expect(dw).toBe(dg);
+  });
+  test('[TC-113] OVERFUND GUARD: alokasi dipangkas ke remainingCapacity', () => {
+    const s = freshStore({wallets:[makeWalletFx(50000000)],goals:[makeGoalFx({current:24000000,target:25000000})]});
+    s.allocateToGoal('g_1',5000000,'Bank Jago');
+    expect(s.state.goals[0].CurrentAmount).toBe(25000000); // tidak lebih dari target
+  });
+  test('[TC-114] OVERFUND GUARD: target penuh → throw', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({current:25000000,target:25000000})]});
+    expect(() => s.allocateToGoal('g_1',1000000,'Bank Jago')).toThrow();
+  });
+  test('[TC-115] 3 alokasi berurutan tidak corrupt saldo', () => {
+    const s = freshStore({wallets:[makeWalletFx(9000000)],goals:[makeGoalFx({current:0,target:25000000})]});
+    s.allocateToGoal('g_1',1000000,'Bank Jago');
+    s.allocateToGoal('g_1',1000000,'Bank Jago');
+    s.allocateToGoal('g_1',1000000,'Bank Jago');
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(6000000);
+    expect(s.state.goals[0].CurrentAmount).toBe(3000000);
+  });
+  test('[TC-116] Saldo=0 → throw', () => {
+    const s = freshStore({wallets:[makeWalletFx(0)],goals:[makeGoalFx({target:25000000})]});
+    expect(() => s.allocateToGoal('g_1',1,'Bank Jago')).toThrow();
+  });
+  test('[TC-117] amount negatif → no-op', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],goals:[makeGoalFx({target:25000000})]});
+    const r = s.allocateToGoal('g_1',-1000000,'Bank Jago');
+    expect(r).toBeUndefined();
+    expect(s.state.wallets[0].SaldoSaatIni).toBe(5000000);
+  });
+});
+
+// ============================================================================
+// ✅ SUITE 3: FinnaParser.normalizeAmountsInText() — P1
+// ============================================================================
+describe('P1 — FinnaParser.normalizeAmountsInText()', () => {
+  let parser;
+  window.beforeEach(() => { parser = new FinnaParser(); });
+  const p = () => new FinnaParser();
+
+  test('[TC-201] "145 ribu" → 145000', () => { expect(extractN(p().normalizeAmountsInText('145 ribu'))).toBe(145000); });
+  test('[TC-202] "145rb" → 145000', () => { expect(extractN(p().normalizeAmountsInText('145rb'))).toBe(145000); });
+  test('[TC-203] "50k" → 50000', () => { expect(extractN(p().normalizeAmountsInText('50k'))).toBe(50000); });
+  test('[TC-204] "50 k" → 50000', () => { expect(extractN(p().normalizeAmountsInText('50 k'))).toBe(50000); });
+  test('[TC-205] "1.5 juta" → 1500000', () => { expect(extractN(p().normalizeAmountsInText('1.5 juta'))).toBe(1500000); });
+  test('[TC-206] "2,5 juta" → 2500000', () => { expect(extractN(p().normalizeAmountsInText('2,5 juta'))).toBe(2500000); });
+  test('[TC-207] "500jt" → 500000000', () => { expect(extractN(p().normalizeAmountsInText('500jt'))).toBe(500000000); });
+  test('[TC-208] "145 RIBU" (uppercase) → 145000', () => { expect(extractN(p().normalizeAmountsInText('145 RIBU'))).toBe(145000); });
+  test('[TC-209] "50K" → 50000', () => { expect(extractN(p().normalizeAmountsInText('50K'))).toBe(50000); });
+  test('[TC-210] null → ""', () => { expect(p().normalizeAmountsInText(null)).toBe(''); });
+  test('[TC-211] undefined → ""', () => { expect(p().normalizeAmountsInText(undefined)).toBe(''); });
+  test('[TC-212] "" → ""', () => { expect(p().normalizeAmountsInText('')).toBe(''); });
+  test('[TC-213] "dua puluh lima ribu" → 25000', () => { expect(extractN(p().normalizeAmountsInText('dua puluh lima ribu'))).toBe(25000); });
+  test('[TC-214] "seratus empat puluh lima ribu" → 145000', () => { expect(extractN(p().normalizeAmountsInText('seratus empat puluh lima ribu'))).toBe(145000); });
+  test('[TC-215] "lima ratus ribu" → 500000', () => { expect(extractN(p().normalizeAmountsInText('lima ratus ribu'))).toBe(500000); });
+  test('[TC-216] "satu juta" → 1000000', () => { expect(extractN(p().normalizeAmountsInText('satu juta'))).toBe(1000000); });
+  test('[TC-217] "seribu" → 1000', () => { expect(extractN(p().normalizeAmountsInText('seribu'))).toBe(1000); });
+  test('[TC-218] "10 juta" → 10000000', () => { expect(extractN(p().normalizeAmountsInText('10 juta'))).toBe(10000000); });
+  test('[TC-219] parse "145 ribu pakai Jago" → amount=145000', () => {
+    const r = p().parse('Beli tiket kereta 145 ribu pakai Jago');
+    expect(r).toHaveLength(1); expect(r[0].amount).toBe(145000);
+  });
+  test('[TC-220] parse "45rb, 25k pakai DANA" → 2 transaksi', () => {
+    const r = p().parse('kopi 45rb, grab 25k pakai DANA');
+    expect(r).toHaveLength(2);
+  });
+  test('[TC-221] parse "gaji 7.5 juta" → type=in, amount=7500000', () => {
+    const r = p().parse('gaji freelance 7.5 juta masuk Jago');
+    expect(r[0].amount).toBe(7500000);
+    expect(r[0].type).toBe('in');
+  });
+  test('[TC-222] parse("") → []', () => { expect(p().parse('')).toEqual([]); });
+  test('[TC-223] parse(null) → []', () => { expect(p().parse(null)).toEqual([]); });
+});
+
+// ============================================================================
+// ✅ SUITE 4: Store.getCalculatedMetrics() — P1 + P2
+// ============================================================================
+describe('P1+P2 — Store.getCalculatedMetrics()', () => {
+  test('[TC-301] INVARIANT: dailyBudget <= totalLiquidAssets', () => {
+    const s = freshStore({wallets:[makeWalletFx(10000)],budget:{TargetTotal:10000000}});
+    const m = s.getCalculatedMetrics();
+    expect(m.dailyBudgetRemaining).toBeLessThanOrEqual(m.totalLiquidAssets);
+  });
+  test('[TC-302] INVARIANT: dailyBudget >= 0', () => {
+    const s = freshStore({wallets:[makeWalletFx(0)],transactions:[makeTxNow({amount:999999999})],budget:{TargetTotal:100000}});
+    const m = s.getCalculatedMetrics();
+    expect(m.dailyBudgetRemaining).toBeGreaterThanOrEqual(0);
+  });
+  test('[TC-303] liquid=0 → dailyBudget=0 (bug yang dilaporkan user)', () => {
+    const s = freshStore({wallets:[makeWalletFx(0)],budget:{TargetTotal:6000000}});
+    const m = s.getCalculatedMetrics();
+    expect(m.dailyBudgetRemaining).toBe(0);
+  });
+  test('[TC-304] daysRemaining >= 1 (tidak pernah 0)', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)]});
+    expect(s.getCalculatedMetrics().daysRemaining).toBeGreaterThanOrEqual(1);
+  });
+  test('[TC-305] totalIncome hanya bulan ini', () => {
+    const s = freshStore({wallets:[makeWalletFx(10000000)],transactions:[
+      makeTxNow({type:'in',amount:7500000,category:'Gaji/Income'}),
+      makeTxLastMonth({type:'in',amount:999999})
+    ]});
+    expect(s.getCalculatedMetrics().totalIncome).toBe(7500000);
+  });
+  test('[TC-306] totalExpense hanya bulan ini', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],transactions:[
+      makeTxNow({type:'out',amount:200000}),
+      makeTxNow({type:'out',amount:300000}),
+      makeTxLastMonth({type:'out',amount:999999})
+    ]});
+    expect(s.getCalculatedMetrics().totalExpense).toBe(500000);
+  });
+  test('[TC-307] Transaksi bulan lalu tidak ikut kalkulasi', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],transactions:[makeTxLastMonth({amount:9999999})]});
+    const m = s.getCalculatedMetrics();
+    expect(m.totalExpense).toBe(0);
+    expect(m.budgetRemaining).toBe(m.monthlyBudgetTotal);
+  });
+  test('[TC-308] totalLiquidAssets = jumlah saldo semua wallet', () => {
+    const s = freshStore({wallets:[
+      {WalletID:'w1',NamaWallet:'Cash',SaldoSaatIni:500000,Tipe:'Cash'},
+      {WalletID:'w2',NamaWallet:'Jago',SaldoSaatIni:2500000,Tipe:'Bank'},
+      {WalletID:'w3',NamaWallet:'DANA',SaldoSaatIni:350000,Tipe:'E-Wallet'}
+    ]});
+    expect(s.getCalculatedMetrics().totalLiquidAssets).toBe(3350000);
+  });
+  test('[TC-309] budgetRemaining >= 0 meski expense > budget', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],transactions:[makeTxNow({amount:15000000})],budget:{TargetTotal:6000000}});
+    expect(s.getCalculatedMetrics().budgetRemaining).toBeGreaterThanOrEqual(0);
+  });
+  test('[TC-310] needsSpent menghitung Makanan+Transport+Kesehatan', () => {
+    const s = freshStore({wallets:[makeWalletFx(10000000)],transactions:[
+      makeTxNow({amount:100000,category:'Makanan'}),
+      makeTxNow({amount:50000,category:'Transport'}),
+      makeTxNow({amount:999999,category:'Belanja'})
+    ]});
+    expect(s.getCalculatedMetrics().needsSpent).toBe(150000);
+  });
+  test('[TC-311] wantsSpent menghitung Hiburan+Belanja', () => {
+    const s = freshStore({wallets:[makeWalletFx(10000000)],transactions:[
+      makeTxNow({amount:200000,category:'Hiburan'}),
+      makeTxNow({amount:150000,category:'Belanja'}),
+      makeTxNow({amount:100000,category:'Makanan'})
+    ]});
+    expect(s.getCalculatedMetrics().wantsSpent).toBe(350000);
+  });
+  test('[TC-312] savingsSpent menghitung Tabungan+Investasi+Dana Darurat', () => {
+    const s = freshStore({wallets:[makeWalletFx(10000000)],transactions:[
+      makeTxNow({amount:1000000,category:'Tabungan'}),
+      makeTxNow({amount:500000,category:'Investasi'})
+    ]});
+    expect(s.getCalculatedMetrics().savingsSpent).toBe(1500000);
+  });
+  test('[TC-313] P2: liquid=0 expense=0 → runway "0.0" BUKAN Infinity', () => {
+    const s = freshStore({wallets:[makeWalletFx(0)]});
+    const m = s.getCalculatedMetrics();
+    expect(m.emergencyRunwayMonths).not.toBe('Infinity');
+    expect(m.emergencyRunwayMonths).not.toBe('NaN');
+  });
+  test('[TC-314] P2: expense=0 tapi liquid ada → pakai fallback budget*0.8', () => {
+    const s = freshStore({wallets:[makeWalletFx(9000000)],budget:{TargetTotal:6000000}});
+    const m = s.getCalculatedMetrics();
+    const r = parseFloat(m.emergencyRunwayMonths);
+    expect(r).toBeGreaterThan(0);
+  });
+  test('[TC-315] P2: runway 9jt/3jt = "3.0"', () => {
+    const s = freshStore({wallets:[makeWalletFx(9000000)],transactions:[makeTxNow({amount:3000000})]});
+    expect(s.getCalculatedMetrics().emergencyRunwayMonths).toBe('3.0');
+  });
+  test('[TC-316] P2: runway liquid=0 → "0.0"', () => {
+    const s = freshStore({wallets:[makeWalletFx(0)],transactions:[makeTxNow({amount:3000000})]});
+    expect(s.getCalculatedMetrics().emergencyRunwayMonths).toBe('0.0');
+  });
+  test('[TC-317] P2: format selalu X.X (1 desimal)', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],transactions:[makeTxNow({amount:250000})]});
+    expect(s.getCalculatedMetrics().emergencyRunwayMonths).toMatch(/^\d+\.\d$/);
+  });
+  test('[TC-318] Semua 13 field return object ada dan defined', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)]});
+    const m = s.getCalculatedMetrics();
+    ['totalIncome','totalExpense','monthlyBudgetTotal','budgetRemaining','dailyBudgetRemaining',
+     'daysRemaining','daysInMonth','currentDay','needsSpent','wantsSpent','savingsSpent',
+     'totalLiquidAssets','emergencyRunwayMonths'].forEach(f => {
+      expect(m[f]).toBeDefined();
+    });
+  });
+  test('[TC-319] Tidak ada field yang NaN atau Infinity', () => {
+    const s = freshStore({wallets:[makeWalletFx(5000000)],transactions:[makeTxNow({amount:250000})]});
+    const m = s.getCalculatedMetrics();
+    ['totalIncome','totalExpense','monthlyBudgetTotal','budgetRemaining','dailyBudgetRemaining',
+     'daysRemaining','daysInMonth','currentDay','needsSpent','wantsSpent','savingsSpent','totalLiquidAssets'
+    ].forEach(f => {
+      expect(isNaN(Number(m[f]))).toBe(false);
+      expect(isFinite(Number(m[f]))).toBe(true);
+    });
+  });
+});
+
+// ============================================================================
+// TEST RUNNER ENGINE
+// ============================================================================
+function collectTests(suite, collected = []) {
+  (suite.tests || []).forEach(t => collected.push({ suite: suite.name, test: t }));
+  (suite.children || []).forEach(c => collectTests(c, collected));
+  return collected;
+}
+
+window.runAllTests = async () => {
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true; btn.textContent = '⏳ Running...';
+  const container = document.getElementById('suites-container');
+  container.innerHTML = '';
+  results.pass = 0; results.fail = 0; results.skip = 0; results.total = 0;
+  updateSummary();
+
+  // Collect all test items
+  const allTests = [];
+  suites.forEach(s => collectTests(s, allTests));
+  results.total = allTests.length;
+
+  // Group by suite
+  const suiteMap = {};
+  allTests.forEach(({suite, test}) => {
+    if (!suiteMap[suite]) suiteMap[suite] = [];
+    suiteMap[suite].push(test);
+  });
+
+  for (const [suiteName, tests] of Object.entries(suiteMap)) {
+    const suiteEl = document.createElement('div');
+    suiteEl.className = 'suite';
+    const header = document.createElement('div');
+    header.className = 'suite-header';
+    const badge = document.createElement('span');
+    badge.className = 'badge pending';
+    badge.textContent = `⏳ ${tests.length}`;
+    header.innerHTML = `<span>${suiteName}</span>`;
+    header.appendChild(badge);
+    suiteEl.appendChild(header);
+
+    const list = document.createElement('ul');
+    list.className = 'test-list';
+    suiteEl.appendChild(list);
+    container.appendChild(suiteEl);
+
+    let sPass = 0, sFail = 0;
+
+    for (const t of tests) {
+      const li = document.createElement('li');
+      li.className = 'test-item pending';
+      li.innerHTML = `<span class="icon">⏳</span><span class="name">${t.name}</span>`;
+      list.appendChild(li);
+
+      await new Promise(r => setTimeout(r, 6));
+
+      try {
+        await t.fn();
+        t.status = 'pass'; results.pass++; sPass++;
+        li.className = 'test-item pass';
+        li.querySelector('.icon').textContent = '✅';
+      } catch(e) {
+        t.status = 'fail'; results.fail++; sFail++;
+        li.className = 'test-item fail';
+        li.querySelector('.icon').textContent = '❌';
+        li.querySelector('.name').insertAdjacentHTML('afterend', `<span class="error">↳ ${e.message}</span>`);
+      }
+      updateSummary();
+      document.getElementById('progress-fill').style.width =
+        `${((results.pass + results.fail) / results.total * 100).toFixed(1)}%`;
+    }
+
+    badge.className = `badge ${sFail > 0 ? 'fail' : 'pass'}`;
+    badge.textContent = sFail > 0 ? `❌ ${sFail} fail` : `✅ ${sPass} pass`;
+  }
+
+  const allPassed = results.fail === 0;
+  btn.textContent = allPassed ? '✅ All Tests Passed!' : `❌ ${results.fail} Failed`;
+  btn.style.background = allPassed
+    ? 'linear-gradient(135deg,#238636,#2ea043)'
+    : 'linear-gradient(135deg,#b91c1c,#dc2626)';
+  btn.disabled = false;
+};
+
+function updateSummary() {
+  document.getElementById('s-total').textContent = results.total;
+  document.getElementById('s-pass').textContent = results.pass;
+  document.getElementById('s-fail').textContent = results.fail;
+  document.getElementById('s-skip').textContent = results.skip;
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "FINNA.AI - Smart Finance Assistant",
+  "short_name": "FINNA.AI",
+  "description": "Asisten Keuangan Personal & Freelance PWA Serverless",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    {
+      "src": "https://img.icons8.com/color/512/wallet--v1.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
