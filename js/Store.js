@@ -387,9 +387,10 @@ export class Store {
     
     // Formula 1: Daily Budget Runway (based on remaining operational budget & liquid cash)
     const rawDailyBudget = Math.floor(budgetRemaining / daysRemaining);
-    const dailyBudgetRemaining = totalLiquidAssets > 0 ? Math.min(totalLiquidAssets, rawDailyBudget) : rawDailyBudget;
+    const dailyBudgetRemaining = Math.max(0, Math.min(totalLiquidAssets, rawDailyBudget));
 
     // Expense Breakdown 50/30/20 rule
+    const needsCategories = ['Kebutuhan', 'Makanan', 'Transport', 'Tagihan', 'Kesehatan', 'Otomotif'];
     const wantsCategories = ['Keinginan', 'Hiburan', 'Belanja', 'Jalan-jalan'];
     const savingsCategories = ['Tabungan', 'Investasi', 'Dana Darurat'];
 
@@ -404,7 +405,7 @@ export class Store {
         wantsSpent += amt;
       } else if (savingsCategories.includes(cat)) {
         savingsSpent += amt;
-      } else {
+      } else if (needsCategories.includes(cat)) {
         needsSpent += amt;
       }
     });
