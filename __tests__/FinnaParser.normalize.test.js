@@ -23,6 +23,8 @@
  * ============================================================================
  */
 
+import { jest } from '@jest/globals';
+
 Object.defineProperty(global, 'navigator', { value: { onLine: true }, writable: true });
 global.window = { addEventListener: jest.fn() };
 global.localStorage = {

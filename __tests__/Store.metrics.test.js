@@ -29,6 +29,8 @@
  * ============================================================================
  */
 
+import { jest } from '@jest/globals';
+
 const localStorageMock = (() => {
   let store = {};
   return {

@@ -24,6 +24,8 @@
  * ============================================================================
  */
 
+import { jest } from '@jest/globals';
+
 // Mock localStorage agar Store tidak crash di lingkungan Node.js
 const localStorageMock = (() => {
   let store = {};
