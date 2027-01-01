@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+
+# Environment & Secrets
+.env
+.env.*
+
+# Logs & Test Coverage
+*.log
+npm-debug.log*
+coverage/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
