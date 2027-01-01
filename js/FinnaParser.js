@@ -104,14 +104,20 @@ export class FinnaParser {
     };
   }
 
+  parseNumericToken(numStr) {
+    if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(numStr)) {
+      return parseFloat(numStr.replace(/\./g, '').replace(',', '.'));
+    }
+    return parseFloat(numStr.replace(',', '.'));
+  }
+
   extractAmount(str) {
-    // Regex matches: 145rb, 145.000, 34.200, 50k, 50rb, 25000, Rp 100.000
-    const regex = /(?:rp\.?\s*)?(\d+(?:[\.,]\d+)?)\s*(rb|ribu|k|jt|juta)?/i;
+    // Regex matches: 145rb, 145.000, 34.200, 50k, 50rb, 25000, Rp 100.000, 1.5 juta
+    const regex = /(?:rp\.?\s*)?(\d+(?:[\.,]\d+)*)\s*(rb|ribu|k|jt|juta)?/i;
     const match = str.match(regex);
     if (!match) return null;
 
-    let numStr = match[1].replace(/\./g, '').replace(',', '.');
-    let num = parseFloat(numStr);
+    let num = this.parseNumericToken(match[1]);
     const unit = (match[2] || '').toLowerCase();
 
     if (unit === 'rb' || unit === 'ribu' || unit === 'k') {
@@ -157,8 +163,8 @@ export class FinnaParser {
     let s = text.toLowerCase();
 
     // 1. Convert digit + unit combinations (e.g. "145 ribu", "145rb", "145 k", "1.5 juta", "50k")
-    s = s.replace(/(\d+(?:[\.,]\d+)?)\s*(ribu|rb|k|juta|jt)\b/gi, (match, numStr, unit) => {
-      let val = parseFloat(numStr.replace(/\./g, '').replace(',', '.'));
+    s = s.replace(/(\d+(?:[\.,]\d+)*)\s*(ribu|rb|k|juta|jt)\b/gi, (match, numStr, unit) => {
+      let val = this.parseNumericToken(numStr);
       const u = unit.toLowerCase();
       if (u === 'ribu' || u === 'rb' || u === 'k') {
         val *= 1000;
@@ -190,27 +196,50 @@ export class FinnaParser {
 
     const parsePhrase = (words) => {
       let total = 0;
-      let temp = 0;
+      let currentGroup = 0;
+      let lastUnit = 0;
 
       for (let i = 0; i < words.length; i++) {
         const w = words[i];
-        if (w === 'belas') {
-          temp = (temp === 0 ? 1 : temp) + 10;
+        if (w === 'seratus') {
+          currentGroup += 100;
+          lastUnit = 0;
+        } else if (w === 'seribu') {
+          total += 1000;
+          currentGroup = 0;
+          lastUnit = 0;
+        } else if (w === 'sejuta') {
+          total += 1000000;
+          currentGroup = 0;
+          lastUnit = 0;
+        } else if (w === 'sepuluh' || w === 'sebelas') {
+          currentGroup += numberMap[w];
+          lastUnit = 0;
+        } else if (w === 'belas') {
+          currentGroup += (lastUnit === 0 ? 1 : lastUnit) + 10;
+          lastUnit = 0;
         } else if (w === 'puluh') {
-          temp = (temp === 0 ? 1 : temp) * 10;
+          currentGroup += (lastUnit === 0 ? 1 : lastUnit) * 10;
+          lastUnit = 0;
         } else if (w === 'ratus') {
-          temp = (temp === 0 ? 1 : temp) * 100;
+          currentGroup += (lastUnit === 0 ? 1 : lastUnit) * 100;
+          lastUnit = 0;
         } else if (w === 'ribu') {
-          total += (temp === 0 ? 1 : temp) * 1000;
-          temp = 0;
+          const mult = currentGroup + lastUnit;
+          total += (mult === 0 ? 1 : mult) * 1000;
+          currentGroup = 0;
+          lastUnit = 0;
         } else if (w === 'juta') {
-          total += (temp === 0 ? 1 : temp) * 1000000;
-          temp = 0;
+          const mult = currentGroup + lastUnit;
+          total += (mult === 0 ? 1 : mult) * 1000000;
+          currentGroup = 0;
+          lastUnit = 0;
         } else if (numberMap[w] !== undefined) {
-          temp += numberMap[w];
+          currentGroup += lastUnit;
+          lastUnit = numberMap[w];
         }
       }
-      return total + temp;
+      return total + currentGroup + lastUnit;
     };
 
     // Regex matching sequences of Indonesian number words
