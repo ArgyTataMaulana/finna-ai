@@ -125,7 +125,7 @@ describe('Store.allocateToGoal() — P0 Critical: Wallet Deduction + Goal Accumu
       expect(tx.Tanggal).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
 
-    test('[TC-104] Return value HARUS goal yang sudah diperbarui (bukan goal lama)', () => {
+    test('[TC-104] Return value HARUS menyertakan goal terbaru dan effectiveAmount', () => {
       // Arrange
       const store = createFreshStore({
         wallets: [makeWallet({ balance: 5000000 })],
@@ -133,12 +133,15 @@ describe('Store.allocateToGoal() — P0 Critical: Wallet Deduction + Goal Accumu
       });
 
       // Act
-      const updatedGoal = store.allocateToGoal('g_1', 500000, 'Bank Jago');
+      const result = store.allocateToGoal('g_1', 500000, 'Bank Jago');
 
-      // Assert — return adalah object goal yang sama dengan CurrentAmount terbaru
-      expect(updatedGoal).toBeDefined();
-      expect(updatedGoal.CurrentAmount).toBe(500000);
-      expect(updatedGoal.GoalID).toBe('g_1');
+      // Assert — return menyertakan object goal dengan CurrentAmount terbaru dan metadata alokasi
+      expect(result).toBeDefined();
+      expect(result.goal).toBeDefined();
+      expect(result.goal.CurrentAmount).toBe(500000);
+      expect(result.goal.GoalID).toBe('g_1');
+      expect(result.effectiveAmount).toBe(500000);
+      expect(result.wasCapped).toBe(false);
     });
 
     test('[TC-105] Alokasi TEPAT SAMA dengan saldo wallet (semua uang dihabiskan)', () => {
@@ -315,9 +318,7 @@ describe('Store.allocateToGoal() — P0 Critical: Wallet Deduction + Goal Accumu
       expect(deltaWallet).toBe(deltaGoal); // SIMMETRI FINANSIAL
     });
 
-    test('[TC-115] OVERFUND: Alokasi melebihi TargetAmount seharusnya diizinkan (CurrentAmount > TargetAmount)', () => {
-      // CATATAN ARSITEKTUR: Saat ini TIDAK ada guard overfund di implementasi.
-      // Test ini mendokumentasikan perilaku aktual.
+    test('[TC-115] OVERFUND GUARD: Alokasi melebihi TargetAmount harus dibatasi ke sisa kapasitas', () => {
       // Arrange
       const store = createFreshStore({
         wallets: [makeWallet({ balance: 50000000 })],
@@ -325,12 +326,14 @@ describe('Store.allocateToGoal() — P0 Critical: Wallet Deduction + Goal Accumu
       });
 
       // Act — alokasi 5jt padahal target hanya sisa 1jt
-      store.allocateToGoal('g_1', 5000000, 'Bank Jago');
+      const result = store.allocateToGoal('g_1', 5000000, 'Bank Jago');
 
-      // Assert — CurrentAmount akan MELEBIHI TargetAmount (dokumentasi behavior)
-      expect(store.state.goals[0].CurrentAmount).toBe(24000000 + 5000000); // 29jt > 25jt
-      // ⚠️ BUG CANDIDATE: Tidak ada guard overfund.
-      // Rekomendasi: Tambahkan validasi agar alokasi MAX = TargetAmount - CurrentAmount
+      // Assert — CurrentAmount dibatasi tepat di TargetAmount dan wallet hanya dipotong sebesar sisa kapasitas
+      expect(store.state.goals[0].CurrentAmount).toBe(25000000);
+      expect(store.state.wallets[0].SaldoSaatIni).toBe(49000000);
+      expect(result.effectiveAmount).toBe(1000000);
+      expect(result.wasCapped).toBe(true);
+      expect(result.isCompleted).toBe(true);
     });
 
     test('[TC-116] FLOAT PRECISION: amount = 50000.75 harus terpotong presisi dari saldo', () => {
