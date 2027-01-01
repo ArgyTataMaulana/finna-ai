@@ -1,4 +1,4 @@
-# FINNA.AI — Smart Finance Assistant
+# FINNA.AI - Smart Finance Assistant
 
 Serverless Progressive Web App (PWA) for personal and freelance financial management, combining natural-language transaction parsing via Groq AI, Google Apps Script & Drive sync, interactive activity heatmaps, goal allocation, and an automated Jest unit test suite.
 
@@ -18,7 +18,7 @@ Serverless Progressive Web App (PWA) for personal and freelance financial manage
 
 ## Tech Stack
 
-- **Frontend:** Vanilla HTML5, CSS3 (Design System v2.1.0 — Dark & Light Mode), ES Modules JavaScript
+- **Frontend:** Vanilla HTML5, CSS3 (Design System v2.1.0, Dark & Light Mode), ES Modules JavaScript
 - **AI & Serverless Backend:** Groq API, Google Apps Script (`Code.gs`), Google Drive API
 - **PWA:** Web App Manifest (`manifest.json`), Service Worker (`sw.js`)
 - **Testing:** Jest 29 (`jest`, `@jest/globals`)
@@ -80,4 +80,4 @@ finna-ai/
 
 ## License
 
-MIT License — see [`LICENSE`](./LICENSE) for details.
+MIT License. See [`LICENSE`](./LICENSE) for details.
