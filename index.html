@@ -21,6 +21,69 @@
 
 
 
+  <!-- ══════════════ ONBOARDING / WELCOME SCREEN ══════════════ -->
+  <div id="onboarding-screen" style="
+    position: fixed; inset: 0; z-index: 9999;
+    background: linear-gradient(160deg, #060A0F 0%, #0D1117 50%, #0A1520 100%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 28px; padding: 32px; text-align: center;
+    visibility: hidden; opacity: 0; pointer-events: none;
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+  ">
+    <!-- Brand -->
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+      <div style="
+        width: 72px; height: 72px; border-radius: 20px;
+        background: linear-gradient(135deg, #0EA5A0 0%, #14C4BE 100%);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 2rem; box-shadow: 0 8px 32px rgba(14,165,160,0.45);
+      ">✨</div>
+      <div>
+        <div style="font-size: 2rem; font-weight: 800; color: #F0EBE0; letter-spacing: -1px;">FINNA.AI</div>
+        <div style="font-size: 0.85rem; color: #0EA5A0; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;">Smart Finance Assistant</div>
+      </div>
+    </div>
+
+    <!-- Tagline -->
+    <div style="max-width: 380px;">
+      <p style="font-size: 1.05rem; color: #A89880; line-height: 1.6;">
+        Catat keuangan dengan AI, kelola wallet, dan raih target tabungan — semua dalam satu tempat.
+      </p>
+    </div>
+
+    <!-- Features -->
+    <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 360px;">
+      <div style="display:flex; align-items:center; gap:12px; background:rgba(14,165,160,0.08); border:1px solid rgba(14,165,160,0.2); border-radius:12px; padding:12px 16px; text-align:left;">
+        <span style="font-size:1.3rem;">🤖</span>
+        <div><div style="font-size:0.9rem; font-weight:700; color:#F0EBE0;">Catat via Chat AI</div><div style="font-size:0.78rem; color:#A89880;">Ketik transaksi dalam bahasa santai</div></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px; background:rgba(212,169,106,0.08); border:1px solid rgba(212,169,106,0.2); border-radius:12px; padding:12px 16px; text-align:left;">
+        <span style="font-size:1.3rem;">💳</span>
+        <div><div style="font-size:0.9rem; font-weight:700; color:#F0EBE0;">Multi Wallet</div><div style="font-size:0.78rem; color:#A89880;">Bank, E-Wallet, Cash dalam satu dashboard</div></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px; background:rgba(14,165,160,0.08); border:1px solid rgba(14,165,160,0.2); border-radius:12px; padding:12px 16px; text-align:left;">
+        <span style="font-size:1.3rem;">🎯</span>
+        <div><div style="font-size:0.9rem; font-weight:700; color:#F0EBE0;">Target Tabungan</div><div style="font-size:0.78rem; color:#A89880;">Pantau progres menabung secara real-time</div></div>
+      </div>
+    </div>
+
+    <!-- CTA Button -->
+    <button id="onboarding-start-btn" style="
+      background: linear-gradient(135deg, #0EA5A0 0%, #14C4BE 100%);
+      color: #060A0F; font-weight: 800; font-size: 1rem;
+      border: none; border-radius: 14px; padding: 16px 48px;
+      cursor: pointer; width: 100%; max-width: 360px;
+      box-shadow: 0 6px 24px rgba(14,165,160,0.4);
+      transition: all 0.2s ease;
+    " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 10px 32px rgba(14,165,160,0.55)'"
+       onmouseout="this.style.transform=''; this.style.boxShadow='0 6px 24px rgba(14,165,160,0.4)'">
+      Mulai Kelola Keuanganmu →
+    </button>
+
+    <p style="font-size: 0.75rem; color: #5E6E7A;">Data tersimpan 100% di browser Anda. Privasi terjamin.</p>
+  </div>
+
   <div id="app">
 
     <!-- ══════════════ DESKTOP SIDEBAR ══════════════ -->
@@ -563,7 +626,7 @@
         <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
           
           <!-- 1-CLICK GOOGLE DRIVE INTEGRATION (CONSUMER SAAS) -->
-          <div style="background: rgba(0, 230, 153, 0.05); border: 1px solid rgba(0, 230, 153, 0.2); border-radius: 12px; padding: 14px;">
+          <div style="background: rgba(14, 165, 160, 0.05); border: 1px solid rgba(14, 165, 160, 0.2); border-radius: 12px; padding: 14px;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
               <span style="font-size: 0.9rem; font-weight: 700; color: #fff;">🌐 Google Drive Cloud Sync (1-Click)</span>
               <span class="vibe-tag" id="google-sync-status-badge" style="background: rgba(255,255,255,0.08); color: var(--text-muted); font-size: 0.7rem; padding: 2px 8px; border-radius: 10px;">Belum Terhubung</span>
