@@ -27,12 +27,54 @@ class AppController {
       this.initSpeechRecognition();
       this.subscribeStore();
 
+      // Setup global onboarding helpers
+      this.setupOnboarding();
+
       // Initial load
       this.updateUI(this.store.state);
       this.apiClient.fetchDashboardData();
       this.updateGoogleSyncUI();
     } catch (err) {
       console.error('[FINNA.AI] Initialization error:', err);
+    }
+  }
+
+  setupOnboarding() {
+    const onboardingScreen = document.getElementById('onboarding-screen');
+    const startBtn = document.getElementById('onboarding-start-btn');
+
+    // Global helpers
+    window.showOnboardingScreen = () => {
+      if (onboardingScreen) {
+        onboardingScreen.style.visibility = 'visible';
+        onboardingScreen.style.opacity = '1';
+        onboardingScreen.style.pointerEvents = 'auto';
+      }
+    };
+
+    window.hideOnboardingScreen = () => {
+      if (onboardingScreen) {
+        onboardingScreen.style.opacity = '0';
+        onboardingScreen.style.pointerEvents = 'none';
+        setTimeout(() => {
+          onboardingScreen.style.visibility = 'hidden';
+        }, 400);
+      }
+    };
+
+    // "Mulai" button on onboarding screen
+    if (startBtn) {
+      startBtn.addEventListener('click', () => {
+        localStorage.setItem('finna_onboarding_done', '1');
+        window.hideOnboardingScreen();
+        this.updateGoogleSyncUI();
+      });
+    }
+
+    // Check if first time or after logout (no flag = show onboarding)
+    const done = localStorage.getItem('finna_onboarding_done');
+    if (!done) {
+      window.showOnboardingScreen();
     }
   }
 
@@ -467,12 +509,7 @@ class AppController {
       viewOnboardingBtn.addEventListener('click', () => {
         localStorage.removeItem('finna_onboarding_done');
         if (this.el.settingsModal) this.el.settingsModal.style.display = 'none';
-        const onboardingScreen = document.getElementById('onboarding-screen');
-        if (onboardingScreen) {
-          onboardingScreen.style.visibility = 'visible';
-          onboardingScreen.style.opacity = '1';
-          onboardingScreen.style.pointerEvents = 'auto';
-        }
+        if (window.showOnboardingScreen) window.showOnboardingScreen();
       });
     }
 
@@ -564,16 +601,9 @@ class AppController {
         }
         this.showToast('🚪 Anda telah keluar dari akun.', 'info');
         if (this.el.settingsModal) this.el.settingsModal.style.display = 'none';
+        // Show onboarding welcome screen
         if (window.showOnboardingScreen) {
           window.showOnboardingScreen();
-        } else {
-          const onboardingScreen = document.getElementById('onboarding-screen');
-          if (onboardingScreen) {
-            onboardingScreen.style.display = 'flex';
-            onboardingScreen.style.visibility = 'visible';
-            onboardingScreen.style.opacity = '1';
-            onboardingScreen.style.pointerEvents = 'auto';
-          }
         }
         this.updateGoogleSyncUI();
       }
@@ -597,7 +627,7 @@ class AppController {
       if (groqStatusBadge) {
         if (this.groqService.isConfigured()) {
           groqStatusBadge.textContent = '✅ Active (LLaMA 3.3)';
-          groqStatusBadge.style.background = 'rgba(0, 230, 153, 0.2)';
+          groqStatusBadge.style.background = 'rgba(14, 165, 160, 0.2)';
           groqStatusBadge.style.color = 'var(--accent-primary)';
         } else {
           groqStatusBadge.textContent = 'Belum Ada Key';
@@ -731,7 +761,7 @@ class AppController {
     if (this.driveService && this.driveService.isConnected()) {
       if (statusBadge) {
         statusBadge.textContent = '✅ Terhubung ke Google Drive';
-        statusBadge.style.background = 'rgba(0, 230, 153, 0.2)';
+        statusBadge.style.background = 'rgba(14, 165, 160, 0.2)';
         statusBadge.style.color = 'var(--accent-primary)';
       }
       if (openLink) {
@@ -852,12 +882,12 @@ class AppController {
     }
 
     const catColors = {
-      'Makanan': '#00E699',
+      'Makanan': '#0EA5A0',
       'Transport': '#3B82F6',
-      'Belanja': '#F59E0B',
-      'Tagihan': '#EF4444',
-      'Kesehatan': '#8B5CF6',
-      'Hiburan': '#EC4899',
+      'Belanja': '#E8A944',
+      'Tagihan': '#D94F4F',
+      'Kesehatan': '#7C5CC4',
+      'Hiburan': '#D4A96A',
       'Lain-lain': '#6B7280'
     };
 
@@ -1104,7 +1134,7 @@ class AppController {
       
       const isIncome = tx.type === 'in';
       const typeSign = isIncome ? '+' : '-';
-      const typeBg = isIncome ? 'rgba(0, 230, 153, 0.15)' : 'rgba(239, 68, 68, 0.15)';
+      const typeBg = isIncome ? 'rgba(14, 165, 160, 0.15)' : 'rgba(239, 68, 68, 0.15)';
       const typeColor = isIncome ? 'var(--accent-primary)' : '#ff5c7c';
       const icon = catIcons[tx.category] || '📝';
 
