@@ -1,37 +1,100 @@
 /* 
- * FINNA.AI - Premium Dark Glassmorphism Design System
- * Version: 2.0.0
+ * FINNA.AI - Petrocean × Fake Sand Design System
+ * Version: 2.1.0
+ * Supports: Dark Mode & Light Mode
  */
 
+/* ══════════════ ACCENT CONSTANTS (sama di dark & light) ══════════════ */
 :root {
-  --bg-primary: #121212; /* Spotify Main Pitch Dark Background */
-  --bg-secondary: #000000; /* Pure Black Sidebar & Modals */
-  --bg-card: #181818; /* Spotify Card Surface */
-  --bg-card-hover: #282828; /* Spotify Hover Surface */
-  --border-color: #282828; /* Subtle Border */
-  --border-glow: rgba(29, 185, 84, 0.3);
-
-  --text-primary: #ffffff; /* Pristine White */
-  --text-secondary: #b3b3b3; /* Spotify Muted Gray */
-  --text-muted: #777777;
-
-  --accent-primary: #1db954; /* Official Spotify Emerald Green */
-  --accent-gradient: linear-gradient(135deg, #1db954 0%, #1ed760 100%);
-  --accent-blue: #2e77d0;
-  --accent-purple: #8b5cf6;
-  --accent-danger: #e91429;
-  --accent-warning: #f59e0b;
+  --accent-primary: #0A9C97;     /* Petrocean Teal – main */
+  --accent-primary-light: #13B8B2; /* Petrocean Teal – highlight */
+  --accent-sand: #C9974A;         /* Fake Sand – warm gold */
+  --accent-sand-light: #E0B46A;   /* Fake Sand – lighter */
+  --accent-gradient: linear-gradient(135deg, #0A9C97 0%, #13B8B2 100%);
+  --accent-sand-gradient: linear-gradient(135deg, #C9974A 0%, #E0B46A 100%);
+  --accent-blue: #1D6FA4;
+  --accent-purple: #7C5CC4;
+  --accent-danger: #D94F4F;
+  --accent-warning: #E8A944;
+  --border-glow: rgba(10, 156, 151, 0.35);
 
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-xl: 28px;
-
   --font-family: 'Inter', system-ui, -apple-system, sans-serif;
   --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-
   --sidebar-width: 260px;
 }
+
+/* ══════════════ DARK THEME (default) ══════════════ */
+:root,
+[data-theme="dark"] {
+  --bg-primary:    #0D1117;   /* Deep Ocean */
+  --bg-secondary:  #060A0F;   /* Abyss */
+  --bg-card:       #131B24;   /* Petro Card */
+  --bg-card-hover: #1C2A38;
+  --bg-input:      rgba(255,255,255,0.06);
+  --bg-input-select: #0D1825;
+  --border-color:  #1E2D3D;
+
+  --text-primary:   #F0EBE0;  /* Warm Off-White */
+  --text-secondary: #A89880;  /* Muted Sand */
+  --text-muted:     #5E6E7A;
+  --text-on-accent: #060A0F;  /* Text di atas accent */
+
+  --shadow-card: 0 8px 32px rgba(0,0,0,0.55);
+  --shadow-modal: 0 25px 60px rgba(0,0,0,0.8);
+  --shadow-btn: 0 4px 20px rgba(10,156,151,0.35);
+  --shadow-btn-hover: 0 6px 28px rgba(10,156,151,0.55);
+
+  --theme-icon: "🌙";
+}
+
+/* ══════════════ LIGHT THEME ══════════════ */
+[data-theme="light"] {
+  --bg-primary:    #F5F0E8;   /* Warm Sand Cream */
+  --bg-secondary:  #EDE5D8;   /* Slightly darker cream */
+  --bg-card:       #FDFAF6;   /* Near-white warm */
+  --bg-card-hover: #F0EAE0;
+  --bg-input:      rgba(0,0,0,0.04);
+  --bg-input-select: #EDE5D8;
+  --border-color:  #DDD4C3;
+
+  --text-primary:   #1A1410;  /* Near-black warm */
+  --text-secondary: #5C4E3E;  /* Warm brown */
+  --text-muted:     #8C7B6B;
+  --text-on-accent: #FDFAF6;  /* Light text di atas accent */
+
+  --shadow-card: 0 4px 20px rgba(0,0,0,0.08);
+  --shadow-modal: 0 16px 48px rgba(0,0,0,0.18);
+  --shadow-btn: 0 4px 16px rgba(10,156,151,0.28);
+  --shadow-btn-hover: 0 6px 24px rgba(10,156,151,0.45);
+
+  --theme-icon: "☀️";
+}
+
+/* ══════════════ AUTO DETECT OS PREFERENCE ══════════════ */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg-primary:    #F5F0E8;
+    --bg-secondary:  #EDE5D8;
+    --bg-card:       #FDFAF6;
+    --bg-card-hover: #F0EAE0;
+    --bg-input:      rgba(0,0,0,0.04);
+    --bg-input-select: #EDE5D8;
+    --border-color:  #DDD4C3;
+    --text-primary:   #1A1410;
+    --text-secondary: #5C4E3E;
+    --text-muted:     #8C7B6B;
+    --text-on-accent: #FDFAF6;
+    --shadow-card: 0 4px 20px rgba(0,0,0,0.08);
+    --shadow-modal: 0 16px 48px rgba(0,0,0,0.18);
+    --shadow-btn: 0 4px 16px rgba(10,156,151,0.28);
+    --shadow-btn-hover: 0 6px 24px rgba(10,156,151,0.45);
+  }
+}
+
 
 * {
   box-sizing: border-box;
@@ -105,8 +168,8 @@ body {
 
 /* Scope Filter Toggle */
 .scope-toggle-card {
-  background: #181818;
-  border: 1px solid #282828;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 4px;
   display: flex;
@@ -127,8 +190,8 @@ body {
 }
 
 .scope-btn.active {
-  background: #1DB954;
-  color: #000000;
+  background: var(--accent-gradient);
+  color: var(--text-on-accent);
 }
 
 /* Sidebar Nav Links */
@@ -153,13 +216,13 @@ body {
 }
 
 .nav-item:hover, .nav-item.active {
-  background: #242424;
+  background: var(--bg-card-hover);
   color: var(--text-primary);
 }
 
 .nav-item.active {
-  color: #1DB954;
-  border-left: 3px solid #1DB954;
+  color: var(--accent-primary);
+  border-left: 3px solid var(--accent-primary);
 }
 
 /* ══════════════ MAIN CONTENT AREA ══════════════ */
@@ -195,21 +258,21 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(29, 185, 84, 0.1);
-  color: #1DB954;
+  background: rgba(14, 165, 160, 0.1);
+  color: var(--accent-primary);
   padding: 6px 14px;
   border-radius: 20px;
   font-size: 0.82rem;
   font-weight: 600;
-  border: 1px solid rgba(29, 185, 84, 0.3);
+  border: 1px solid rgba(14, 165, 160, 0.3);
 }
 
 .pulse-dot {
   width: 8px;
   height: 8px;
-  background: #1DB954;
+  background: var(--accent-primary);
   border-radius: 50%;
-  box-shadow: 0 0 8px #1DB954;
+  box-shadow: 0 0 8px var(--accent-primary);
 }
 
 /* ══════════════ HERO SECTION (SEKILAS HARI INI) ══════════════ */
@@ -232,8 +295,8 @@ body {
 }
 
 .hero-right-badge {
-  background: #242424;
-  border: 1px solid rgba(29, 185, 84, 0.25);
+  background: #131B24;
+  border: 1px solid rgba(14, 165, 160, 0.25);
   border-radius: 16px;
   padding: 22px 24px;
   display: flex;
@@ -285,7 +348,7 @@ body {
   background: var(--accent-primary);
   color: #000;
   border-color: var(--accent-primary);
-  box-shadow: 0 0 12px rgba(0, 230, 153, 0.5);
+  box-shadow: 0 0 12px rgba(14, 165, 160, 0.5);
   transform: scale(1.15);
 }
 
@@ -324,7 +387,7 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 1.4rem;
-  box-shadow: 0 4px 16px rgba(0, 230, 153, 0.4);
+  box-shadow: 0 4px 16px rgba(14, 165, 160, 0.4);
   flex-shrink: 0;
 }
   left: -100%;
@@ -379,7 +442,7 @@ body {
   right: -50px;
   width: 200px;
   height: 200px;
-  background: radial-gradient(circle, rgba(0,230,153,0.15) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(14, 165, 160, 0.15) 0%, transparent 70%);
   pointer-events: none;
 }
 
@@ -522,10 +585,10 @@ body {
 }
 
 .heatmap-cell.level-0 { background: rgba(255, 255, 255, 0.04); }
-.heatmap-cell.level-1 { background: rgba(0, 230, 153, 0.25); color: #fff; }
-.heatmap-cell.level-2 { background: rgba(0, 230, 153, 0.6); color: #000; font-weight: 700; }
-.heatmap-cell.level-3 { background: rgba(245, 158, 11, 0.7); color: #000; font-weight: 700; }
-.heatmap-cell.level-4 { background: rgba(239, 68, 68, 0.85); color: #fff; font-weight: 700; }
+.heatmap-cell.level-1 { background: rgba(14, 165, 160, 0.25); color: #fff; }
+.heatmap-cell.level-2 { background: rgba(14, 165, 160, 0.6); color: #060A0F; font-weight: 700; }
+.heatmap-cell.level-3 { background: rgba(212, 169, 106, 0.7); color: #060A0F; font-weight: 700; }
+.heatmap-cell.level-4 { background: rgba(217, 79, 79, 0.85); color: #fff; font-weight: 700; }
 
 /* ══════════════ FINNA-AI CHAT OVERLAY ══════════════ */
 .ai-chat-drawer {
@@ -579,15 +642,15 @@ body {
 
 /* Guide Card Inside Chat */
 .chat-guide-card {
-  background: #242424;
-  border: 1px solid rgba(29, 185, 84, 0.25);
+  background: #1C2A38;
+  border: 1px solid rgba(14, 165, 160, 0.25);
   border-radius: var(--radius-md);
   padding: 12px;
   font-size: 0.8rem;
   color: var(--text-secondary);
 }
 
-.chat-guide-card strong { color: #1DB954; }
+.chat-guide-card strong { color: var(--accent-primary); }
 
 .chat-msg {
   max-width: 85%;
@@ -598,15 +661,15 @@ body {
 }
 
 .chat-msg.bot {
-  background: #242424;
-  border: 1px solid #282828;
+  background: #1C2A38;
+  border: 1px solid #1E2D3D;
   align-self: flex-start;
   border-bottom-left-radius: 2px;
 }
 
 .chat-msg.user {
-  background: #1DB954;
-  color: #000000;
+  background: var(--accent-gradient);
+  color: #060A0F;
   font-weight: 600;
   align-self: flex-end;
   border-bottom-right-radius: 2px;
@@ -740,8 +803,8 @@ body {
   left: 0;
   right: 0;
   height: 4px;
-  background: #1DB954;
-  box-shadow: 0 0 15px #1DB954;
+  background: var(--accent-gradient);
+  box-shadow: 0 0 15px var(--accent-primary);
 }
 
 @keyframes modalPopIn {
@@ -752,7 +815,7 @@ body {
 .modal-header-icon {
   width: 48px;
   height: 48px;
-  background: rgba(0, 230, 153, 0.12);
+  background: rgba(14, 165, 160, 0.12);
   border: 1px solid var(--border-glow);
   border-radius: 50%;
   display: flex;
@@ -760,7 +823,7 @@ body {
   justify-content: center;
   font-size: 1.5rem;
   margin-bottom: 4px;
-  box-shadow: 0 0 16px rgba(0, 230, 153, 0.2);
+  box-shadow: 0 0 16px rgba(14, 165, 160, 0.2);
 }
 
 .modal-title-group h2 {
@@ -789,7 +852,7 @@ body {
 
 .modal-tx-item:hover {
   background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(0, 230, 153, 0.3);
+  border-color: rgba(14, 165, 160, 0.3);
   transform: translateX(3px);
 }
 
@@ -822,19 +885,19 @@ body {
   flex: 1;
   background: var(--accent-gradient);
   border: none;
-  color: #000;
+  color: #060A0F;
   font-weight: 800;
   padding: 14px;
   border-radius: var(--radius-md);
   font-size: 0.9rem;
   cursor: pointer;
-  box-shadow: 0 4px 20px rgba(0, 230, 153, 0.35);
+  box-shadow: 0 4px 20px rgba(14, 165, 160, 0.35);
   transition: all 0.2s ease;
 }
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 25px rgba(0, 230, 153, 0.5);
+  box-shadow: 0 6px 25px rgba(14, 165, 160, 0.5);
 }
 
 .btn-primary:active {
@@ -907,16 +970,16 @@ body {
     align-items: center;
     justify-content: center;
     font-size: 22px;
-    color: #000;
+    color: #060A0F;
     border: none;
-    box-shadow: 0 4px 15px rgba(0,230,153,0.4);
+    box-shadow: 0 4px 15px rgba(14, 165, 160, 0.4);
     margin-top: -24px;
   }
 }
 
 .wallet-liquid-summary-banner {
-  background: linear-gradient(135deg, rgba(0, 230, 153, 0.1) 0%, rgba(112, 0, 255, 0.12) 100%);
-  border: 1px solid rgba(0, 230, 153, 0.25);
+  background: linear-gradient(135deg, rgba(14, 165, 160, 0.1) 0%, rgba(212, 169, 106, 0.12) 100%);
+  border: 1px solid rgba(14, 165, 160, 0.25);
   border-radius: 12px;
   padding: 14px 18px;
   display: flex;
